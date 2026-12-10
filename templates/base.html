@@ -5,6 +5,10 @@
 {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
 {% elif name == 'arrow' %}<path d="M5 12h14m-6-6 6 6-6 6"/>
 {% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{% elif name == 'home' %}<path d="m3 11 9-8 9 8M5 10v10h14V10m-9 10v-6h4v6"/>
+{% elif name == 'list' %}<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>
+{% elif name == 'edit' %}<path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20z"/>
+{% elif name == 'trash' %}<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/>
 {% endif %}
 </svg>
 {%- endmacro %}
@@ -23,7 +27,7 @@
     <div class="frame header-inner">
       <a class="brand" href="{{ url_for('home') }}"><span class="brand-icon">{{ icon('grid', 17) }}</span>Workroom</a>
       <nav aria-label="Main navigation">
-        <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Overview</a>
+        <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>{{ icon('home', 17) }} Overview</a>
       </nav>
       <div class="nav-clock" role="group" aria-label="Local time and date">
         <span class="nav-clock-icon">{{ icon('clock', 17) }}</span>

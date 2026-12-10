@@ -31,8 +31,8 @@ On macOS or Linux, use `python3 -m venv .venv`, then replace `.\.venv\Scripts\py
 
 - Open **Content Types** from Storage Drives to define or rename reusable types such as Photos or Backups.
 - Select **Add drive**. Choose **HDD** or **SSD**, enter the drive name and capacities, and select at least one content type with an occupied size. You can record more types later with **Add content** or adjust existing sizes with **Edit**.
-- Switch between **By drive** and **By content** to compare drive capacities or review occupied space by category. Unclassified space is used capacity without a recorded content entry.
-- Hover, focus, or tap a chart bar to see its capacity breakdown, category sizes, or contributing drives. Press Escape to dismiss the details.
+- **By drive** shows the percentage of each drive occupied by content types and unclassified usage, plus the percentage available. Each bar represents 100% of its own drive. **By content** shows the overall capacity mix and ranked content types, with a filter for individual drives. Unclassified space is used capacity without a recorded content entry.
+- Hover, focus, or tap a chart bar to see its capacity breakdown and exact byte counts. Press Escape to dismiss the details.
 - On a drive page, choose **Delete drive** or **Remove** beside a content entry, then confirm. Deleting a drive removes its entries from the inventory and charts. Removing an entry moves its occupied size to unclassified usage. These actions update Workroom records only.
 - Sizes accept MB, GB, or TB using decimal units. Workroom stores exact byte counts and uses the capacity values you enter.
 
@@ -50,6 +50,7 @@ Each request entry records an Indian Standard Time timestamp (IST, UTC+05:30) su
 - `storage.py` contains the Storage Drives blueprint and SQLite schema.
 - `templates/` contains the shared shell and application views.
 - `static/` contains the shared styles and browser clock.
+- `static/fonts/` contains Roboto for the interface, Bitcount Grid Double for the clock digits, and their open font licenses.
 - `instance/` contains local databases and session keys. Back up `productiondb.sqlite3` to preserve your production inventory. Any existing `dashboard.sqlite3` from an earlier version is left in place.
 
 The server binds to loopback on port 4000 for single-user local use.

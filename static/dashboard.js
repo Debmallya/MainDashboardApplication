@@ -3,7 +3,7 @@ const date = document.querySelector('#live-date');
 
 if (clock && date) {
     const timeFormat = new Intl.DateTimeFormat(undefined, {
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', numberingSystem: 'latn',
     });
     const dateFormat = new Intl.DateTimeFormat(undefined, {
         weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',

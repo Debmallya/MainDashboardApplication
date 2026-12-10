@@ -2,7 +2,7 @@
   <legend>Content{% if selection_required %} (required){% endif %}</legend>
   <div class="content-options-heading">
     <p>{% if options %}{{ 'Select at least one type' if selection_required else 'Select any additional types' }} and enter the occupied size for each.{% elif selection_required %}Add a content type before saving this drive.{% else %}All defined types are recorded for this drive.{% endif %}</p>
-    <a class="text-link" href="{{ url_for('storage.catalog') }}">Content Types</a>
+    <a class="action-link" href="{{ url_for('storage.catalog') }}">Content Types {{ icon('arrow', 15) }}</a>
   </div>
   {% for key, name in options.items() %}
   {% set field = 'size_' ~ key %}

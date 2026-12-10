@@ -10,6 +10,9 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 storage = Blueprint("storage", __name__, url_prefix="/apps/storage")
 UNITS = {"MB": 10**6, "GB": 10**9, "TB": 10**12}
 DRIVE_TYPES = ("HDD", "SSD")
+CHART_COLORS = ("#376b57", "#397598", "#8563a4", "#ad573a", "#a37b2e", "#417b83")
+UNCLASSIFIED_COLOR = "#849093"
+AVAILABLE_COLOR = "#bdcf8d"
 
 
 def connect(database_path):
@@ -90,6 +93,18 @@ def capacity(size):
     unit = next((unit for unit in reversed(UNITS) if size >= UNITS[unit]), "MB")
     amount = f"{Decimal(size) / UNITS[unit]:,.3f}".rstrip("0").rstrip(".")
     return f"{amount} {unit}" if amount != "0" or not size else "<0.001 MB"
+
+
+@storage.app_template_filter("capacity_share")
+def capacity_share(amount, total):
+    if not total or not amount:
+        return "0%"
+    share = Decimal(amount) * 100 / total
+    if share < Decimal("0.01"):
+        return "<0.01%"
+    if Decimal("99.995") <= share < 100:
+        return ">99.99%"
+    return f"{share:.2f}".rstrip("0").rstrip(".") + "%"
 
 
 def size_value(form, field, label, *, allow_zero=False):
@@ -207,42 +222,76 @@ def index():
         db.execute("BEGIN")
         drives = db.execute("SELECT * FROM drive ORDER BY name COLLATE NOCASE, id").fetchall()
         items = db.execute("SELECT drive_id, category, size_bytes FROM drive_content ORDER BY id").fetchall()
-    total = sum(drive["total_bytes"] for drive in drives)
-    free = sum(drive["free_bytes"] for drive in drives)
+    selected_drive = None
+    if view == "content" and request.args.get("drive"):
+        drive_id = request.args.get("drive", type=int)
+        selected_drive = next((drive for drive in drives if drive["id"] == drive_id), None)
+        if selected_drive is None:
+            abort(404)
+    chart_drives = [selected_drive] if selected_drive else drives
+    total = sum(drive["total_bytes"] for drive in chart_drives)
+    free = sum(drive["free_bytes"] for drive in chart_drives)
     used = total - free
-    category_sizes = defaultdict(lambda: defaultdict(int))
     drive_sizes = defaultdict(lambda: defaultdict(int))
     labels = {}
     for item in items:
         key = item["category"].casefold()
-        category_sizes[key][item["drive_id"]] += item["size_bytes"]
         drive_sizes[item["drive_id"]][key] += item["size_bytes"]
         labels.setdefault(key, item["category"])
-    drive_names = {drive["id"]: drive["name"] for drive in drives}
-    categories_chart = sorted(
-        (
-            (labels[key], sum(sizes.values()), [(drive_names[id_], size) for id_, size in sizes.items()])
-            for key, sizes in category_sizes.items()
-        ),
-        key=lambda entry: (-entry[1], entry[0].casefold()),
-    )
-    content_by_drive = {
-        id_: [(labels[key], size) for key, size in sizes.items()]
-        for id_, sizes in drive_sizes.items()
+    colors = {
+        key: CHART_COLORS[index] if index < len(CHART_COLORS) else f"hsl({index * 137 % 360} 40% 40%)"
+        for index, key in enumerate(sorted(labels))
     }
+    categories = defaultdict(list)
+    content_by_drive = {}
+    for drive in chart_drives:
+        sizes = drive_sizes[drive["id"]]
+        content_by_drive[drive["id"]] = [
+            (labels[key], colors[key], size) for key, size in sorted(sizes.items())
+        ]
+        for key, size in sizes.items():
+            categories[key].append((drive["name"], size))
     unclassified_by_drive = {
         drive["id"]: drive["total_bytes"] - drive["free_bytes"] - sum(drive_sizes[drive["id"]].values())
-        for drive in drives
+        for drive in chart_drives
+    }
+    breakdown = sorted(
+        [
+            ("category", labels[key], colors[key], sum(size for _, size in contributors), contributors)
+            for key, contributors in categories.items()
+        ],
+        key=lambda entry: (-entry[3], entry[1].casefold()),
+    )
+    if unclassified := sum(unclassified_by_drive.values()):
+        breakdown.append((
+            "unclassified", "Unclassified space", UNCLASSIFIED_COLOR, unclassified,
+            [(drive["name"], unclassified_by_drive[drive["id"]]) for drive in chart_drives
+             if unclassified_by_drive[drive["id"]]],
+        ))
+    breakdown.append((
+        "available", "Available space", AVAILABLE_COLOR, free,
+        [(drive["name"], drive["free_bytes"]) for drive in chart_drives if drive["free_bytes"]],
+    ))
+    ring_stops = []
+    offset = 0
+    for _, _, color, size, _ in breakdown:
+        if size:
+            end = offset + size
+            ring_stops.append(f"{color} {offset / total * 100:.12f}% {end / total * 100:.12f}%")
+            offset = end
+    drive_segments = {
+        drive["id"]: [
+            *((color, size) for _, color, size in content_by_drive[drive["id"]]),
+            (UNCLASSIFIED_COLOR, unclassified_by_drive[drive["id"]]),
+            (AVAILABLE_COLOR, drive["free_bytes"]),
+        ]
+        for drive in chart_drives
     }
     return render_template(
         "storage/index.html", drives=drives, view=view, total=total, free=free,
-        used=used, categories=categories_chart, unclassified=sum(unclassified_by_drive.values()),
+        used=used, breakdown=breakdown, selected_drive=selected_drive, ring_gradient=", ".join(ring_stops),
         content_by_drive=content_by_drive, unclassified_by_drive=unclassified_by_drive,
-        unclassified_contributors=[
-            (drive_names[drive_id], size) for drive_id, size in unclassified_by_drive.items() if size
-        ],
-        free_contributors=[(drive["name"], drive["free_bytes"]) for drive in drives],
-        largest=max((drive["total_bytes"] for drive in drives), default=1),
+        drive_segments=drive_segments,
     )
 
 
