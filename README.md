@@ -9,8 +9,19 @@ Use Python 3.11 or later. From the project directory in PowerShell:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
 ```
+
+Choose which database to use each time you start Workroom:
+
+```powershell
+.\.venv\Scripts\python.exe app.py testdb
+.\.venv\Scripts\python.exe app.py productiondb
+```
+
+- `testdb` creates `instance/testdb.sqlite3` and populates it once with sample HDD and SSD records and content sizes. Your changes to the test records persist between runs.
+- `productiondb` creates `instance/productiondb.sqlite3` empty on its first run. Drives and content entered in this mode are stored there.
+
+The database argument is required. Run one mode at a time because both use port 4000.
 
 Open [Workroom](http://127.0.0.1:4000). Stop the server with Ctrl+C.
 
@@ -22,20 +33,23 @@ On macOS or Linux, use `python3 -m venv .venv`, then replace `.\.venv\Scripts\py
 - Select **Add drive**. Choose **HDD** or **SSD**, enter the drive name and capacities, and select at least one content type with an occupied size. You can record more types later with **Add content** or adjust existing sizes with **Edit**.
 - Switch between **By drive** and **By content** to compare drive capacities or review occupied space by category. Unclassified space is used capacity without a recorded content entry.
 - Hover, focus, or tap a chart bar to see its capacity breakdown, category sizes, or contributing drives. Press Escape to dismiss the details.
+- On a drive page, choose **Delete drive** or **Remove** beside a content entry, then confirm. Deleting a drive removes its entries from the inventory and charts. Removing an entry moves its occupied size to unclassified usage. These actions update Workroom records only.
 - Sizes accept MB, GB, or TB using decimal units. Workroom stores exact byte counts and uses the capacity values you enter.
 
 ## Logging
 
 Workroom writes logs to the console and to `logs/workroom.log`. It creates the folder automatically and keeps up to five archived files, rotating the active file at 5 MiB.
 
+Interactive terminals show aligned timestamp, level, and source columns with color-coded severity. Set `NO_COLOR` to disable terminal colors. Redirected output and log files use plain text.
+
 Each request entry records an Indian Standard Time timestamp (IST, UTC+05:30) such as `10th Dec 2026 16:08:03`, plus the HTTP method, route pattern, status, duration in milliseconds, and request ID. Use the `X-Request-ID` response header to find the matching entry and any associated exception traceback. Request entries omit query strings and form contents. Startup, shutdown, and Waitress messages go to the same log.
 
 ## Project structure
 
-- pp.py contains the dashboard, shared logging, and Waitress server.
-- storage.py contains the Storage Drives blueprint and SQLite schema.
+- `app.py` contains the dashboard, shared logging, and Waitress server.
+- `storage.py` contains the Storage Drives blueprint and SQLite schema.
 - `templates/` contains the shared shell and application views.
 - `static/` contains the shared styles and browser clock.
-- `instance/` is created at runtime and contains local data. Back up `dashboard.sqlite3` to preserve your drive inventory.
+- `instance/` contains local databases and session keys. Back up `productiondb.sqlite3` to preserve your production inventory. Any existing `dashboard.sqlite3` from an earlier version is left in place.
 
 The server binds to loopback on port 4000 for single-user local use.

@@ -16,14 +16,19 @@
   <form method="post" class="panel stack">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
-    <label>{{ 'Content name' if content else 'Drive name' }}<input name="name" required maxlength="80" value="{{ values.get('name', '') }}"></label>
     {% if content %}
     <p>Content type: {{ category }}</p>
-    {{ size_field('size', 'Occupied size') }}
+    <div class="drive-fields">
+      <label>Content name<input name="name" required maxlength="80" value="{{ values.get('name', '') }}"></label>
+      {{ size_field('size', 'Occupied size') }}
+    </div>
     {% else %}
-    <label>Drive type<select name="type" required><option value="">Select drive type</option>{% for kind in drive_types %}<option{% if values.get('type') == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
-    {{ size_field('total', 'Total size') }}
-    {{ size_field('free', 'Available size') }}
+    <div class="drive-fields">
+      <label>Drive name<input name="name" required maxlength="80" value="{{ values.get('name', '') }}"></label>
+      <label>Drive type<select name="type" required><option value="">Select drive type</option>{% for kind in drive_types %}<option{% if values.get('type') == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+      {{ size_field('total', 'Total size') }}
+      {{ size_field('free', 'Available size') }}
+    </div>
     {% include "storage/content_options.html" %}
     {% endif %}
     <label>Content notes (optional)<textarea name="details" maxlength="4000" rows="4">{{ values.get('details', '') }}</textarea></label>

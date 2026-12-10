@@ -8,7 +8,10 @@
       <span class="app-icon">{{ icon('drive') }}</span>
       <div><p class="app-type">{{ drive.type }}</p><h1>{{ drive.name }}</h1></div>
     </div>
-    <a class="button secondary" href="{{ url_for('.drive_form', drive_id=drive.id) }}">Edit drive</a>
+    <div class="form-actions">
+      <a class="button secondary" href="{{ url_for('.drive_form', drive_id=drive.id) }}">Edit drive</a>
+      <a class="button danger-outline" href="{{ url_for('.delete_drive', drive_id=drive.id) }}">Delete drive</a>
+    </div>
   </div>
   <dl class="storage-stats">
     <div><dt>Total capacity</dt><dd>{{ drive.total_bytes|capacity }}</dd></div>
@@ -26,7 +29,10 @@
       {% for item in items %}
       <li>
         <div><strong>{{ item.name }}</strong><p>{{ item.category }} · {{ item.size_bytes|capacity }}</p>{% if item.details %}<p class="record-details">{{ item.details }}</p>{% endif %}</div>
-        <a class="button secondary" href="{{ url_for('.content_form', drive_id=drive.id, item_id=item.id) }}" aria-label="Edit content {{ item.name }}">Edit</a>
+        <div class="form-actions">
+          <a class="button secondary" href="{{ url_for('.content_form', drive_id=drive.id, item_id=item.id) }}" aria-label="Edit content {{ item.name }}">Edit</a>
+          <a class="button danger-outline" href="{{ url_for('.remove_content', drive_id=drive.id, item_id=item.id) }}" aria-label="Remove content {{ item.name }}">Remove</a>
+        </div>
       </li>
       {% endfor %}
     </ul>

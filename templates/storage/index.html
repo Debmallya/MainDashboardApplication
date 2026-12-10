@@ -30,7 +30,11 @@
   <div class="section-heading">
     <div class="workspace-heading storage-heading">
       <span class="app-icon">{{ icon('drive') }}</span>
-      <div><h1>Storage Drives</h1><p>Monitor capacity and track the contents of your drives.</p></div>
+      <div>
+        {% if config.STORAGE_MODE == 'testdb' %}<p class="app-type">Test database</p>{% endif %}
+        <h1>Storage Drives</h1>
+        <p>Monitor capacity and track the contents of your drives.</p>
+      </div>
     </div>
     <div class="form-actions">
       <a class="button secondary" href="{{ url_for('.catalog') }}">Content Types</a>
@@ -107,9 +111,28 @@
   {% if drives %}
   <section class="panel storage-panel" aria-labelledby="inventory-title">
     <h2 id="inventory-title">Drive inventory</h2>
-    <ul class="record-list">
+    <ul class="tile-grid drive-inventory">
       {% for drive in drives %}
-      <li><div><a href="{{ url_for('.detail', drive_id=drive.id) }}">{{ drive.name }}</a><p>{{ drive.type }} · {{ drive.total_bytes|capacity }} total</p></div><a class="button secondary" href="{{ url_for('.drive_form', drive_id=drive.id) }}" aria-label="Edit drive {{ drive.name }}">Edit</a></li>
+      {% set occupied = drive.total_bytes - drive.free_bytes %}
+      <li class="drive-card">
+        <div class="drive-card-top">
+          <span class="app-icon">{{ icon('drive', 22) }}</span>
+          <span class="drive-type">{{ drive.type }}</span>
+        </div>
+        <h3>
+          <a href="{{ url_for('.detail', drive_id=drive.id) }}">{{ drive.name }}{{ icon('arrow', 16) }}</a>
+        </h3>
+        <dl class="drive-capacities">
+          {{ amount_row('Total', drive.total_bytes) }}
+          {{ amount_row('Used', occupied) }}
+          {{ amount_row('Available', drive.free_bytes) }}
+        </dl>
+        <div class="chart-track drive-card-track" aria-hidden="true">
+          <span class="bar-used" style="width: {{ occupied / drive.total_bytes * 100 }}%"></span>
+          <span class="bar-free" style="width: {{ drive.free_bytes / drive.total_bytes * 100 }}%"></span>
+        </div>
+        <a class="button secondary drive-card-edit" href="{{ url_for('.drive_form', drive_id=drive.id) }}" aria-label="Edit drive {{ drive.name }}">Edit drive</a>
+      </li>
       {% endfor %}
     </ul>
   </section>

@@ -23,7 +23,7 @@
         <form method="post">
           <input type="hidden" name="csrf" value="{{ session.csrf }}">
           <input type="hidden" name="type_id" value="{{ key }}">
-          <input name="type_name" required maxlength="60" aria-label="Name for {{ name }}" value="{{ type_name if type_id == key else name }}">
+          <input type="text" name="type_name" required maxlength="60" aria-label="Name for {{ name }}" value="{{ type_name if type_id == key else name }}">
           <button class="button secondary" type="submit" aria-label="Rename {{ name }}">Rename</button>
         </form>
       </li>

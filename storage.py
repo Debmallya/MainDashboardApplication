@@ -1,7 +1,6 @@
 from collections import defaultdict
 from contextlib import closing
 from decimal import Decimal
-from pathlib import Path
 import re
 import sqlite3
 
@@ -13,15 +12,15 @@ UNITS = {"MB": 10**6, "GB": 10**9, "TB": 10**12}
 DRIVE_TYPES = ("HDD", "SSD")
 
 
-def connect(instance_path):
-    db = sqlite3.connect(Path(instance_path) / "dashboard.sqlite3")
+def connect(database_path):
+    db = sqlite3.connect(database_path)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db
 
 
-def initialize(instance_path):
-    with closing(connect(instance_path)) as db, db:
+def initialize(database_path, *, seed=False):
+    with closing(connect(database_path)) as db, db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS drive (
                 id INTEGER PRIMARY KEY,
@@ -46,11 +45,44 @@ def initialize(instance_path):
                 name_key TEXT NOT NULL UNIQUE
             );
         """)
+        db.execute("BEGIN IMMEDIATE")
         categories = db.execute("SELECT DISTINCT category FROM drive_content").fetchall()
         db.executemany(
             "INSERT OR IGNORE INTO content_type (name, name_key) VALUES (?, ?)",
             [(row["category"], row["category"].casefold()) for row in categories],
         )
+        if seed:
+            seed_test_data(db)
+
+
+def seed_test_data(db):
+    db.execute("CREATE TABLE IF NOT EXISTS seed_history (name TEXT PRIMARY KEY)")
+    marker = db.execute("INSERT OR IGNORE INTO seed_history VALUES ('sample-drives')")
+    if not marker.rowcount:
+        return
+
+    mb, gb, tb = (UNITS[unit] for unit in ("MB", "GB", "TB"))
+    samples = (
+        ("Archive HDD", "HDD", 4 * tb, 1600 * gb, [
+            ("Backups", 1500 * gb), ("Photos", 550 * gb), ("Video", 240 * gb),
+        ]),
+        ("Workstation SSD", "SSD", 1 * tb, 225 * gb, [
+            ("Projects", 430 * gb), ("Photos", 85 * gb), ("Backups", 16750 * mb),
+        ]),
+        ("Travel SSD", "SSD", 500 * gb, 310 * gb, [
+            ("Photos", 72 * gb), ("Documents", 850 * mb), ("Video", 110 * gb),
+        ]),
+    )
+    for name, kind, total, free, entries in samples:
+        drive_id = db.execute(
+            "INSERT INTO drive (name, type, total_bytes, free_bytes) VALUES (?, ?, ?, ?)",
+            (name, kind, total, free),
+        ).lastrowid
+        db.executemany(
+            "INSERT OR IGNORE INTO content_type (name, name_key) VALUES (?, ?)",
+            [(label, label.casefold()) for label, _ in entries],
+        )
+        insert_content(db, drive_id, entries)
 
 
 @storage.app_template_filter("capacity")
@@ -93,6 +125,15 @@ def get_drive(db, drive_id):
     return drive
 
 
+def get_content(db, drive_id, item_id):
+    item = db.execute(
+        "SELECT * FROM drive_content WHERE id = ? AND drive_id = ?", (item_id, drive_id)
+    ).fetchone()
+    if item is None:
+        abort(404)
+    return item
+
+
 def content_options(db, existing=()):
     recorded = {row["category"].casefold() for row in existing}
     return {
@@ -127,7 +168,7 @@ def catalog():
     error = None
     name = request.form.get("type_name", "").strip()
     type_id = request.form.get("type_id", "")
-    with closing(connect(current_app.instance_path)) as db, db:
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
         if request.method == "POST":
             db.execute("BEGIN IMMEDIATE")
         options = content_options(db)
@@ -162,7 +203,7 @@ def index():
     view = request.args.get("view", "drives")
     if view not in ("drives", "content"):
         abort(404)
-    with closing(connect(current_app.instance_path)) as db, db:
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
         db.execute("BEGIN")
         drives = db.execute("SELECT * FROM drive ORDER BY name COLLATE NOCASE, id").fetchall()
         items = db.execute("SELECT drive_id, category, size_bytes FROM drive_content ORDER BY id").fetchall()
@@ -207,7 +248,7 @@ def index():
 
 @storage.get("/<int:drive_id>")
 def detail(drive_id):
-    with closing(connect(current_app.instance_path)) as db, db:
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
         db.execute("BEGIN")
         drive = get_drive(db, drive_id)
         items = db.execute(
@@ -225,7 +266,7 @@ def detail(drive_id):
 @storage.route("/<int:drive_id>/edit", methods=["GET", "POST"])
 def drive_form(drive_id=None):
     error = None
-    with closing(connect(current_app.instance_path)) as db, db:
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
         if request.method == "POST":
             db.execute("BEGIN IMMEDIATE")
         drive = get_drive(db, drive_id) if drive_id is not None else None
@@ -278,7 +319,7 @@ def drive_form(drive_id=None):
 def add_content(drive_id):
     error = None
     values = request.form
-    with closing(connect(current_app.instance_path)) as db, db:
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
         if request.method == "POST":
             db.execute("BEGIN IMMEDIATE")
         drive = get_drive(db, drive_id)
@@ -303,15 +344,11 @@ def add_content(drive_id):
 @storage.route("/<int:drive_id>/content/<int:item_id>/edit", methods=["GET", "POST"])
 def content_form(drive_id, item_id):
     error = None
-    with closing(connect(current_app.instance_path)) as db, db:
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
         if request.method == "POST":
             db.execute("BEGIN IMMEDIATE")
         drive = get_drive(db, drive_id)
-        item = db.execute(
-            "SELECT * FROM drive_content WHERE id = ? AND drive_id = ?", (item_id, drive_id)
-        ).fetchone()
-        if item is None:
-            abort(404)
+        item = get_content(db, drive_id, item_id)
         if request.method == "POST":
             values = request.form
             try:
@@ -338,3 +375,29 @@ def content_form(drive_id, item_id):
         "storage/form.html", values=values, error=error, drive=drive, units=UNITS,
         heading="Edit content", content=True, category=item["category"],
     ), 400 if error else 200
+
+
+@storage.route("/<int:drive_id>/delete", methods=["GET", "POST"])
+def delete_drive(drive_id):
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        drive = get_drive(db, drive_id)
+        if request.method == "POST":
+            db.execute("DELETE FROM drive_content WHERE drive_id = ?", (drive_id,))
+            db.execute("DELETE FROM drive WHERE id = ?", (drive_id,))
+            return redirect(url_for(".index"), code=303)
+    return render_template("storage/confirm_removal.html", drive=drive, item=None)
+
+
+@storage.route("/<int:drive_id>/content/<int:item_id>/remove", methods=["GET", "POST"])
+def remove_content(drive_id, item_id):
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        drive = get_drive(db, drive_id)
+        item = get_content(db, drive_id, item_id)
+        if request.method == "POST":
+            db.execute("DELETE FROM drive_content WHERE id = ? AND drive_id = ?", (item_id, drive_id))
+            return redirect(url_for(".detail", drive_id=drive_id), code=303)
+    return render_template("storage/confirm_removal.html", drive=drive, item=item)
