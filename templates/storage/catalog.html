@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Content Types{% endblock %}
+{% block content %}
+<div class="workspace storage-form">
+  <a class="back" href="{{ url_for('.index') }}">{{ icon('arrow', 17) }} Storage Drives</a>
+  <div class="workspace-heading">
+    <div><h1>Content Types</h1><p>Manage the types available to all drives. Renaming a type updates existing entries and charts.</p></div>
+  </div>
+  {% if error %}<p class="form-error content-feedback" role="alert">{{ error }}</p>{% endif %}
+  <section class="panel storage-panel">
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>New content type<input name="type_name" required maxlength="60" placeholder="e.g. Photos" value="{{ type_name if not type_id else '' }}"></label>
+      <div class="form-actions"><button class="button primary" type="submit">{{ icon('plus', 17) }} Add type</button></div>
+    </form>
+  </section>
+  <section class="panel storage-panel" aria-labelledby="catalog-title">
+    <h2 id="catalog-title">Saved content types</h2>
+    {% if options %}
+    <ul class="record-list catalog-list">
+      {% for key, name in options.items() %}
+      <li>
+        <form method="post">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <input type="hidden" name="type_id" value="{{ key }}">
+          <input name="type_name" required maxlength="60" aria-label="Name for {{ name }}" value="{{ type_name if type_id == key else name }}">
+          <button class="button secondary" type="submit" aria-label="Rename {{ name }}">Rename</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No content types yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

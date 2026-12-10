@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% macro chart_bar(id, label, segments) %}
+<div class="chart-interaction" data-chart-interaction>
+  <button type="button" class="chart-trigger" aria-label="{{ label }} chart details" aria-controls="{{ id }}" aria-expanded="false">
+    <span class="chart-track" aria-hidden="true">
+      {% for style, share in segments %}<span class="bar-{{ style }}" style="width: {{ share * 100 }}%"></span>{% endfor %}
+    </span>
+  </button>
+  <div class="chart-popover" id="{{ id }}" hidden>{{ caller() }}</div>
+</div>
+{% endmacro %}
+{% macro amount_row(label, amount) %}
+<div><dt>{{ label }}</dt><dd>{{ amount|capacity }}</dd></div>
+{% endmacro %}
+{% macro content_bar(id, label, color, amount, total, contributors) %}
+{% call chart_bar(id, label, [(color, amount / total)]) %}
+  <strong>{{ label }}</strong>
+  <p>{{ amount|capacity }} · {{ '%.1f'|format(amount / total * 100) }}% of total capacity</p>
+  {% if contributors %}
+  <dl class="chart-details">
+    {% for drive_name, size in contributors %}{{ amount_row(drive_name, size) }}{% endfor %}
+  </dl>
+  {% endif %}
+{% endcall %}
+{% endmacro %}
+{% block title %}Storage Drives{% endblock %}
+{% block content %}
+<div class="workspace storage-workspace">
+  <a class="back" href="{{ url_for('home') }}">{{ icon('arrow', 17) }} All applications</a>
+  <div class="section-heading">
+    <div class="workspace-heading storage-heading">
+      <span class="app-icon">{{ icon('drive') }}</span>
+      <div><h1>Storage Drives</h1><p>Monitor capacity and track the contents of your drives.</p></div>
+    </div>
+    <div class="form-actions">
+      <a class="button secondary" href="{{ url_for('.catalog') }}">Content Types</a>
+      <a class="button primary" href="{{ url_for('.drive_form') }}">{{ icon('plus', 18) }} Add drive</a>
+    </div>
+  </div>
+
+  <dl class="storage-stats">
+    <div><dt>Total capacity</dt><dd>{{ total|capacity }}</dd></div>
+    <div><dt>Used space</dt><dd>{{ used|capacity }}</dd></div>
+    <div><dt>Available space</dt><dd>{{ free|capacity }}</dd></div>
+  </dl>
+
+  <section class="panel storage-panel" aria-labelledby="usage-title">
+    <div class="section-heading">
+      <h2 id="usage-title">Storage breakdown</h2>
+      <nav class="view-switch" aria-label="Storage breakdown view">
+        <a href="{{ url_for('.index', view='drives') }}"{% if view == 'drives' %} aria-current="page"{% endif %}>By drive</a>
+        <a href="{{ url_for('.index', view='content') }}"{% if view == 'content' %} aria-current="page"{% endif %}>By content</a>
+      </nav>
+    </div>
+    {% if not drives %}
+      <p class="empty">Add a drive to see your storage breakdown.</p>
+    {% elif view == 'drives' %}
+      <p class="chart-legend"><span>Used</span><span>Available</span></p>
+      <ul class="chart-list">
+        {% for drive in drives %}
+        {% set occupied = drive.total_bytes - drive.free_bytes %}
+        <li>
+          <div class="chart-label"><a href="{{ url_for('.detail', drive_id=drive.id) }}">{{ drive.name }}</a><span>{{ occupied|capacity }} used · {{ drive.free_bytes|capacity }} available · {{ drive.total_bytes|capacity }} total</span></div>
+          {% call chart_bar('drive-chart-' ~ drive.id, drive.name, [('used', occupied / largest), ('free', drive.free_bytes / largest)]) %}
+            <strong>{{ drive.name }}</strong>
+            <p>{{ drive.type }} · {{ '%.1f'|format(occupied / drive.total_bytes * 100) }}% used</p>
+            <dl class="chart-details">
+              {{ amount_row('Total capacity', drive.total_bytes) }}
+              {{ amount_row('Used space', occupied) }}
+              {{ amount_row('Available space', drive.free_bytes) }}
+            </dl>
+            {% if occupied %}
+            <dl class="chart-details">
+              {% for label, size in content_by_drive.get(drive.id, []) %}{{ amount_row(label, size) }}{% endfor %}
+              {% if unclassified_by_drive[drive.id] %}{{ amount_row('Unclassified space', unclassified_by_drive[drive.id]) }}{% endif %}
+            </dl>
+            {% endif %}
+            {% if drive.details %}<p class="record-details">{{ drive.details }}</p>{% endif %}
+          {% endcall %}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <ul class="chart-list">
+        {% for label, amount, contributors in categories %}
+        <li>
+          <div class="chart-label"><strong>{{ label }}</strong><span>{{ amount|capacity }} occupied</span></div>
+          {{ content_bar('category-chart-' ~ loop.index, label, 'used', amount, total, contributors) }}
+        </li>
+        {% endfor %}
+        {% if unclassified %}
+        <li>
+          <div class="chart-label"><strong>Unclassified space</strong><span>{{ unclassified|capacity }} occupied</span></div>
+          {{ content_bar('unclassified-chart', 'Unclassified space', 'unclassified', unclassified, total, unclassified_contributors) }}
+        </li>
+        {% endif %}
+        <li>
+          <div class="chart-label"><strong>Available space</strong><span>{{ free|capacity }}</span></div>
+          {{ content_bar('available-chart', 'Available space', 'free', free, total, free_contributors) }}
+        </li>
+      </ul>
+      <p class="chart-note">Each bar shows its share of total capacity across all drives.</p>
+    {% endif %}
+    {% if drives %}<p class="chart-note">Hover, focus, or tap a bar to see its breakdown.</p>{% endif %}
+  </section>
+
+  {% if drives %}
+  <section class="panel storage-panel" aria-labelledby="inventory-title">
+    <h2 id="inventory-title">Drive inventory</h2>
+    <ul class="record-list">
+      {% for drive in drives %}
+      <li><div><a href="{{ url_for('.detail', drive_id=drive.id) }}">{{ drive.name }}</a><p>{{ drive.type }} · {{ drive.total_bytes|capacity }} total</p></div><a class="button secondary" href="{{ url_for('.drive_form', drive_id=drive.id) }}" aria-label="Edit drive {{ drive.name }}">Edit</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% macro size_field(field, label) %}
+<div class="size-field">
+  <label>{{ label }}<input name="{{ field }}" inputmode="decimal" maxlength="19" required value="{{ values.get(field, '') }}" placeholder="0"></label>
+  <label>Unit for {{ label|lower }}<select name="{{ field }}_unit">{% for unit in units %}<option{% if values.get(field ~ '_unit', 'GB') == unit %} selected{% endif %}>{{ unit }}</option>{% endfor %}</select></label>
+</div>
+{% endmacro %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="workspace storage-form">
+  {% set back_url = url_for('.detail', drive_id=drive.id) if drive else url_for('.index') %}
+  <a class="back" href="{{ back_url }}">{{ icon('arrow', 17) }} {{ drive.name if drive else 'Storage Drives' }}</a>
+  <div class="workspace-heading">
+    <div><h1>{{ heading }}</h1>{% if content %}<p>{{ drive.name }} · {{ (drive.total_bytes - drive.free_bytes)|capacity }} used</p>{% endif %}</div>
+  </div>
+  <form method="post" class="panel stack">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <label>{{ 'Content name' if content else 'Drive name' }}<input name="name" required maxlength="80" value="{{ values.get('name', '') }}"></label>
+    {% if content %}
+    <p>Content type: {{ category }}</p>
+    {{ size_field('size', 'Occupied size') }}
+    {% else %}
+    <label>Drive type<select name="type" required><option value="">Select drive type</option>{% for kind in drive_types %}<option{% if values.get('type') == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+    {{ size_field('total', 'Total size') }}
+    {{ size_field('free', 'Available size') }}
+    {% include "storage/content_options.html" %}
+    {% endif %}
+    <label>Content notes (optional)<textarea name="details" maxlength="4000" rows="4">{{ values.get('details', '') }}</textarea></label>
+    <div class="form-actions"><button class="button primary" type="submit"{% if not content and selection_required and not options %} disabled{% endif %}>{{ 'Save content' if content else 'Save drive' }}</button><a class="button secondary" href="{{ back_url }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

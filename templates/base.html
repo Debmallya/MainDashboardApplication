@@ -1,12 +1,10 @@
 {% macro icon(name, size=24) -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 {% if name == 'grid' %}<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
-{% elif name == 'note' %}<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8m-8 4h5"/>
-{% elif name == 'check' %}<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>
+{% elif name == 'drive' %}<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18m-5 3h2"/>
 {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
 {% elif name == 'arrow' %}<path d="M5 12h14m-6-6 6 6-6 6"/>
 {% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-{% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
 {% endif %}
 </svg>
 {%- endmacro %}
@@ -27,6 +25,13 @@
       <nav aria-label="Main navigation">
         <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Overview</a>
       </nav>
+      <div class="nav-clock" role="group" aria-label="Local time and date">
+        <span class="nav-clock-icon">{{ icon('clock', 17) }}</span>
+        <div class="nav-clock-reading">
+          <time id="live-time">--:--:--</time>
+          <time id="live-date"></time>
+        </div>
+      </div>
     </div>
   </header>
   <main class="frame">{% block content %}{% endblock %}</main>

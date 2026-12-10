@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Add content{% endblock %}
+{% block content %}
+<div class="workspace storage-form">
+  {% set back_url = url_for('.detail', drive_id=drive.id) %}
+  <a class="back" href="{{ back_url }}">{{ icon('arrow', 17) }} {{ drive.name }}</a>
+  <div class="workspace-heading">
+    <div><h1>Add content</h1><p>{{ remaining|capacity }} of used space available to classify</p></div>
+  </div>
+  <form method="post" class="panel stack">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    {% include "storage/content_options.html" %}
+    <div class="form-actions">
+      <button class="button primary" type="submit"{% if not options %} disabled{% endif %}>Save selected content</button>
+      <a class="button secondary" href="{{ back_url }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

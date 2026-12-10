@@ -1,0 +1,17 @@
+<fieldset class="content-options"{% if selection_required %} data-content-required{% endif %}>
+  <legend>Content{% if selection_required %} (required){% endif %}</legend>
+  <div class="content-options-heading">
+    <p>{% if options %}{{ 'Select at least one type' if selection_required else 'Select any additional types' }} and enter the occupied size for each.{% elif selection_required %}Add a content type before saving this drive.{% else %}All defined types are recorded for this drive.{% endif %}</p>
+    <a class="text-link" href="{{ url_for('storage.catalog') }}">Content Types</a>
+  </div>
+  {% for key, name in options.items() %}
+  {% set field = 'size_' ~ key %}
+  <div class="content-option" data-content-option>
+    <label class="content-choice"><input type="checkbox" name="selected" value="{{ key }}"{% if key in selected %} checked{% endif %}>{{ name }}</label>
+    <div class="size-field">
+      <label>Occupied size <input name="{{ field }}" inputmode="decimal" maxlength="19" placeholder="0" value="{{ values.get(field, '') }}" aria-label="Occupied size for {{ name }}"></label>
+      <label>Unit <select name="{{ field }}_unit" aria-label="Unit for {{ name }}">{% for unit in units %}<option{% if values.get(field ~ '_unit', 'GB') == unit %} selected{% endif %}>{{ unit }}</option>{% endfor %}</select></label>
+    </div>
+  </div>
+  {% endfor %}
+</fieldset>

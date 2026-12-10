@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ drive.name }}{% endblock %}
+{% block content %}
+<div class="workspace storage-workspace">
+  <a class="back" href="{{ url_for('.index') }}">{{ icon('arrow', 17) }} Storage Drives</a>
+  <div class="section-heading">
+    <div class="workspace-heading storage-heading">
+      <span class="app-icon">{{ icon('drive') }}</span>
+      <div><p class="app-type">{{ drive.type }}</p><h1>{{ drive.name }}</h1></div>
+    </div>
+    <a class="button secondary" href="{{ url_for('.drive_form', drive_id=drive.id) }}">Edit drive</a>
+  </div>
+  <dl class="storage-stats">
+    <div><dt>Total capacity</dt><dd>{{ drive.total_bytes|capacity }}</dd></div>
+    <div><dt>Used space</dt><dd>{{ used|capacity }}</dd></div>
+    <div><dt>Available space</dt><dd>{{ drive.free_bytes|capacity }}</dd></div>
+  </dl>
+  <section class="panel storage-panel" aria-labelledby="content-title">
+    <div class="section-heading">
+      <h2 id="content-title">Content</h2>
+      <a class="button primary" href="{{ url_for('.add_content', drive_id=drive.id) }}">{{ icon('plus', 18) }} Add content</a>
+    </div>
+    {% if drive.details %}<p class="record-details">{{ drive.details }}</p>{% endif %}
+    {% if items %}
+    <ul class="record-list">
+      {% for item in items %}
+      <li>
+        <div><strong>{{ item.name }}</strong><p>{{ item.category }} · {{ item.size_bytes|capacity }}</p>{% if item.details %}<p class="record-details">{{ item.details }}</p>{% endif %}</div>
+        <a class="button secondary" href="{{ url_for('.content_form', drive_id=drive.id, item_id=item.id) }}" aria-label="Edit content {{ item.name }}">Edit</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No content recorded for this drive yet.</p>
+    {% endif %}
+    {% if unclassified %}<p class="chart-note">{{ unclassified|capacity }} of used space is unclassified.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

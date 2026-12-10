@@ -3,38 +3,17 @@
 <section class="hero" aria-labelledby="welcome">
   <div>
     <h1 id="welcome">Your work,<br>in one place.</h1>
-    <p>Open an application or create a workspace of your own.</p>
-  </div>
-  <div class="clock">
-    {{ icon('clock', 20) }}
-    <time id="live-time">--:--:--</time>
-    <time id="live-date"></time>
+    <p>Open an application to get started.</p>
   </div>
 </section>
 <section class="applications" aria-labelledby="applications-heading">
-  <div class="section-heading">
-    <div><h2 id="applications-heading">Applications</h2><p>{{ workspaces|length }} {{ 'workspace' if workspaces|length == 1 else 'workspaces' }}</p></div>
-    <button class="button primary" id="open-create" type="button">{{ icon('plus', 18) }} New application</button>
-  </div>
+  <div class="section-heading"><h2 id="applications-heading">Applications</h2></div>
   <div class="tile-grid">
-    {% for item in workspaces %}
-    {% set kind = kinds[item.kind] %}
-    <a class="tile" href="{{ url_for('workspace', workspace_id=item.id) }}">
-      <div class="tile-top"><span class="app-icon {{ item.kind }}">{{ icon(kind.icon) }}</span><span class="tile-arrow">{{ icon('arrow', 19) }}</span></div>
-      <p class="app-type">{{ kind.label }}</p>
-      <h3>{{ item.name }}</h3>
-      <p class="tile-description">{{ kind.description }}</p>
+    <a class="tile" href="{{ url_for('storage.index') }}">
+      <div class="tile-top"><span class="app-icon">{{ icon('drive') }}</span><span class="tile-arrow">{{ icon('arrow', 19) }}</span></div>
+      <h3>Storage Drives</h3>
+      <p class="tile-description">Track drive capacity, free space, and what each drive contains.</p>
     </a>
-    {% endfor %}
   </div>
 </section>
-<dialog id="create-dialog" aria-labelledby="create-title">
-  <div class="dialog-heading"><h2 id="create-title">New application</h2><button class="icon-button" type="button" id="close-create" aria-label="Close">{{ icon('close', 20) }}</button></div>
-  <form method="post" action="{{ url_for('create_workspace') }}" class="stack">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Name<input name="name" required maxlength="60" placeholder="e.g. Project notes" autofocus></label>
-    <label>Application type<select name="kind">{% for key, kind in kinds.items() %}<option value="{{ key }}">{{ kind.label }}</option>{% endfor %}</select></label>
-    <button class="button primary" type="submit">Create application {{ icon('arrow', 17) }}</button>
-  </form>
-</dialog>
 {% endblock %}

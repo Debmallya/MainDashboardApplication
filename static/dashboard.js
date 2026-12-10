@@ -6,7 +6,7 @@ if (clock && date) {
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
     });
     const dateFormat = new Intl.DateTimeFormat(undefined, {
-        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
     });
     const localDateFormat = new Intl.DateTimeFormat('sv-SE', {
         year: 'numeric', month: '2-digit', day: '2-digit',
@@ -27,8 +27,88 @@ if (clock && date) {
     setInterval(updateClock, 1000);
 }
 
-const createDialog = document.querySelector('#create-dialog');
-if (createDialog) {
-    document.querySelector('#open-create').addEventListener('click', () => createDialog.showModal());
-    document.querySelector('#close-create').addEventListener('click', () => createDialog.close());
+for (const option of document.querySelectorAll('[data-content-option]')) {
+    const checkbox = option.querySelector('input[type="checkbox"]');
+    const amount = option.querySelector('input[inputmode="decimal"]');
+    const unit = option.querySelector('select');
+
+    function syncAmount() {
+        amount.disabled = !checkbox.checked;
+        unit.disabled = !checkbox.checked;
+        amount.required = checkbox.checked;
+    }
+
+    checkbox.addEventListener('change', syncAmount);
+    syncAmount();
 }
+
+for (const group of document.querySelectorAll('[data-content-required]')) {
+    const choices = Array.from(group.querySelectorAll('input[type="checkbox"]'));
+    if (!choices.length) continue;
+
+    function validateSelection() {
+        choices[0].setCustomValidity(
+            choices.some((choice) => choice.checked) ? '' : 'Select at least one content type.',
+        );
+    }
+
+    group.addEventListener('change', validateSelection);
+    validateSelection();
+}
+
+let activeChart = null;
+
+for (const chart of document.querySelectorAll('[data-chart-interaction]')) {
+    const trigger = chart.querySelector('.chart-trigger');
+    const popover = chart.querySelector('.chart-popover');
+    let hovering = false;
+    let pinned = false;
+
+    function close() {
+        pinned = false;
+        popover.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        activeChart = null;
+    }
+
+    function open() {
+        if (activeChart?.element !== chart) {
+            activeChart?.close();
+            activeChart = { element: chart, close };
+        }
+        popover.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+    }
+
+    chart.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'touch') {
+            hovering = true;
+            open();
+        }
+    });
+    chart.addEventListener('pointerleave', () => {
+        hovering = false;
+        if (!pinned && !chart.querySelector(':focus-visible') && !popover.hidden) close();
+    });
+    trigger.addEventListener('focus', () => {
+        if (trigger.matches(':focus-visible')) open();
+    });
+    chart.addEventListener('focusout', (event) => {
+        if (!chart.contains(event.relatedTarget) && !hovering && !pinned && !popover.hidden) close();
+    });
+    trigger.addEventListener('click', () => {
+        if (pinned) {
+            close();
+        } else {
+            pinned = true;
+            open();
+        }
+    });
+}
+
+document.addEventListener('pointerdown', (event) => {
+    if (activeChart && !activeChart.element.contains(event.target)) activeChart.close();
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && activeChart) activeChart.close();
+});

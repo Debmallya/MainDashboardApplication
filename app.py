@@ -1,15 +1,15 @@
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import secrets
-import sqlite3
 import time
 
-from flask import Flask, abort, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, g, render_template, request, session
 from flask.logging import default_handler
 from waitress import create_server
+
+from storage import initialize, storage
 
 
 INDIA_STANDARD_TIME = timezone(timedelta(hours=5, minutes=30), "IST")
@@ -68,32 +68,8 @@ except FileExistsError:
 app.secret_key = key_path.read_text(encoding="ascii")
 app.config.update(MAX_CONTENT_LENGTH=512 * 1024, SESSION_COOKIE_SAMESITE="Lax")
 
-KINDS = {
-    "notes": {"label": "Notes", "icon": "note", "description": "A quiet place to capture ideas and keep reference material."},
-    "checklist": {"label": "Checklist", "icon": "check", "description": "Keep track of the small steps that move work forward."},
-}
-
-
-def connect():
-    db = sqlite3.connect(data_dir / "dashboard.sqlite3")
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    return db
-
-
-with closing(connect()) as db, db:
-    db.executescript("""
-        CREATE TABLE IF NOT EXISTS workspace (
-            id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-            kind TEXT NOT NULL, note TEXT NOT NULL DEFAULT ''
-        );
-        CREATE TABLE IF NOT EXISTS task (
-            id INTEGER PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspace(id),
-            title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0
-        );
-        INSERT OR IGNORE INTO workspace (id, name, kind) VALUES
-            (1, 'Notes Studio', 'notes'), (2, 'Task Board', 'checklist');
-    """)
+initialize(app.instance_path)
+app.register_blueprint(storage)
 
 
 @app.before_request
@@ -131,57 +107,7 @@ def log_request(response):
 
 @app.get("/")
 def home():
-    with closing(connect()) as db:
-        workspaces = db.execute("SELECT * FROM workspace ORDER BY id").fetchall()
-    return render_template("home.html", workspaces=workspaces, kinds=KINDS)
-
-
-@app.post("/apps")
-def create_workspace():
-    name = request.form.get("name", "").strip()
-    kind = request.form.get("kind", "")
-    if not name or len(name) > 60 or kind not in KINDS:
-        abort(400, "Enter a name of up to 60 characters and select an application type.")
-    with closing(connect()) as db, db:
-        cursor = db.execute("INSERT INTO workspace (name, kind) VALUES (?, ?)", (name, kind))
-        workspace_id = cursor.lastrowid
-    return redirect(url_for("workspace", workspace_id=workspace_id), code=303)
-
-
-@app.route("/apps/<int:workspace_id>", methods=["GET", "POST"])
-def workspace(workspace_id):
-    saved = request.args.get("saved") == "1"
-    with closing(connect()) as db, db:
-        item = db.execute("SELECT * FROM workspace WHERE id = ?", (workspace_id,)).fetchone()
-        if item is None:
-            abort(404)
-        if request.method == "POST":
-            action = request.form.get("action")
-            if item["kind"] == "notes" and action == "save":
-                note = request.form.get("note", "")
-                if len(note) > 40000:
-                    abort(400, "Notes can contain up to 40,000 characters.")
-                db.execute("UPDATE workspace SET note = ? WHERE id = ?", (note, workspace_id))
-            elif item["kind"] == "checklist" and action == "add":
-                title = request.form.get("title", "").strip()
-                if not title or len(title) > 160:
-                    abort(400, "Enter a task of up to 160 characters.")
-                db.execute("INSERT INTO task (workspace_id, title) VALUES (?, ?)", (workspace_id, title))
-            elif item["kind"] == "checklist" and action in ("toggle", "delete"):
-                task_id = request.form.get("task_id", type=int)
-                statement = (
-                    "UPDATE task SET done = 1 - done WHERE id = ? AND workspace_id = ?"
-                    if action == "toggle" else "DELETE FROM task WHERE id = ? AND workspace_id = ?"
-                )
-                if not db.execute(statement, (task_id, workspace_id)).rowcount:
-                    abort(404)
-            else:
-                abort(400, "Unknown application action.")
-            return redirect(url_for("workspace", workspace_id=workspace_id, saved=1), code=303)
-        tasks = db.execute(
-            "SELECT * FROM task WHERE workspace_id = ? ORDER BY done, id", (workspace_id,)
-        ).fetchall() if item["kind"] == "checklist" else []
-    return render_template("workspace.html", item=item, kind=KINDS[item["kind"]], tasks=tasks, saved=saved)
+    return render_template('home.html')
 
 
 @app.errorhandler(400)

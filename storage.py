@@ -1,0 +1,340 @@
+from collections import defaultdict
+from contextlib import closing
+from decimal import Decimal
+from pathlib import Path
+import re
+import sqlite3
+
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+
+
+storage = Blueprint("storage", __name__, url_prefix="/apps/storage")
+UNITS = {"MB": 10**6, "GB": 10**9, "TB": 10**12}
+DRIVE_TYPES = ("HDD", "SSD")
+
+
+def connect(instance_path):
+    db = sqlite3.connect(Path(instance_path) / "dashboard.sqlite3")
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+    return db
+
+
+def initialize(instance_path):
+    with closing(connect(instance_path)) as db, db:
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS drive (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                type TEXT NOT NULL,
+                total_bytes INTEGER NOT NULL CHECK (total_bytes > 0),
+                free_bytes INTEGER NOT NULL CHECK (free_bytes BETWEEN 0 AND total_bytes),
+                details TEXT NOT NULL DEFAULT ''
+            );
+            CREATE TABLE IF NOT EXISTS drive_content (
+                id INTEGER PRIMARY KEY,
+                drive_id INTEGER NOT NULL REFERENCES drive(id),
+                name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
+                details TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS drive_content_drive ON drive_content(drive_id);
+            CREATE TABLE IF NOT EXISTS content_type (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                name_key TEXT NOT NULL UNIQUE
+            );
+        """)
+        categories = db.execute("SELECT DISTINCT category FROM drive_content").fetchall()
+        db.executemany(
+            "INSERT OR IGNORE INTO content_type (name, name_key) VALUES (?, ?)",
+            [(row["category"], row["category"].casefold()) for row in categories],
+        )
+
+
+@storage.app_template_filter("capacity")
+def capacity(size):
+    unit = next((unit for unit in reversed(UNITS) if size >= UNITS[unit]), "MB")
+    amount = f"{Decimal(size) / UNITS[unit]:,.3f}".rstrip("0").rstrip(".")
+    return f"{amount} {unit}" if amount != "0" or not size else "<0.001 MB"
+
+
+def size_value(form, field, label, *, allow_zero=False):
+    raw, unit = form.get(field, "").strip(), form.get(f"{field}_unit")
+    if unit not in UNITS or not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,6})?", raw):
+        raise ValueError(f"Enter {label} in MB, GB or TB with up to six decimal places.")
+    size = int(Decimal(raw) * UNITS[unit])
+    if size > 10**18 or (not allow_zero and size == 0):
+        raise ValueError(f"Enter a valid {label} up to 1,000,000 TB.")
+    return size
+
+
+def input_size(size, field):
+    unit = next(
+        (unit for unit in reversed(UNITS) if size >= UNITS[unit] and size % (UNITS[unit] // 10**6) == 0),
+        "MB",
+    )
+    return {field: format(Decimal(size) / UNITS[unit], "f"), f"{field}_unit": unit}
+
+
+def record_fields(form, type_key):
+    name, kind = form.get("name", "").strip(), form.get(type_key, "").strip()
+    details = form.get("details", "").strip()
+    if not name or len(name) > 80 or not kind or len(kind) > 60 or len(details) > 4000:
+        raise ValueError(f"Enter a name and {type_key}, and keep details under 4,001 characters.")
+    return name, kind, details
+
+
+def get_drive(db, drive_id):
+    drive = db.execute("SELECT * FROM drive WHERE id = ?", (drive_id,)).fetchone()
+    if drive is None:
+        abort(404)
+    return drive
+
+
+def content_options(db, existing=()):
+    recorded = {row["category"].casefold() for row in existing}
+    return {
+        str(row["id"]): row["name"]
+        for row in db.execute("SELECT * FROM content_type ORDER BY name COLLATE NOCASE, id")
+        if row["name_key"] not in recorded
+    }
+
+
+def selected_content(values, options, remaining, *, required):
+    selected = set(values.getlist("selected"))
+    if (required and not selected) or not selected.issubset(options):
+        raise ValueError("Select at least one available content type and enter its occupied size.")
+    entries = [
+        (name, size_value(values, f"size_{key}", f"the occupied size for {name}"))
+        for key, name in options.items() if key in selected
+    ]
+    if sum(size for _, size in entries) > remaining:
+        raise ValueError("The selected sizes exceed this drive's unclassified used space.")
+    return entries
+
+
+def insert_content(db, drive_id, entries):
+    db.executemany(
+        "INSERT INTO drive_content (drive_id, name, category, size_bytes) VALUES (?, ?, ?, ?)",
+        [(drive_id, name, name, size) for name, size in entries],
+    )
+
+
+@storage.route("/content-types", methods=["GET", "POST"])
+def catalog():
+    error = None
+    name = request.form.get("type_name", "").strip()
+    type_id = request.form.get("type_id", "")
+    with closing(connect(current_app.instance_path)) as db, db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        options = content_options(db)
+        if request.method == "POST":
+            if not name or len(name) > 60:
+                error = "Enter a content type name of up to 60 characters."
+            elif any(label.casefold() == name.casefold() for key, label in options.items() if key != type_id):
+                error = "That content type already exists."
+            elif type_id:
+                if type_id not in options:
+                    abort(404)
+                previous = options[type_id].casefold()
+                categories = db.execute("SELECT DISTINCT category FROM drive_content").fetchall()
+                db.execute(
+                    "UPDATE content_type SET name=?, name_key=? WHERE id=?", (name, name.casefold(), type_id)
+                )
+                db.executemany(
+                    "UPDATE drive_content SET name=CASE WHEN name=category THEN ? ELSE name END, category=? WHERE category=?",
+                    [(name, name, row["category"]) for row in categories if row["category"].casefold() == previous],
+                )
+            else:
+                db.execute("INSERT INTO content_type (name, name_key) VALUES (?, ?)", (name, name.casefold()))
+            if not error:
+                return redirect(url_for(".catalog"), code=303)
+    return render_template(
+        "storage/catalog.html", options=options, error=error, type_name=name, type_id=type_id,
+    ), 400 if error else 200
+
+
+@storage.get("/")
+def index():
+    view = request.args.get("view", "drives")
+    if view not in ("drives", "content"):
+        abort(404)
+    with closing(connect(current_app.instance_path)) as db, db:
+        db.execute("BEGIN")
+        drives = db.execute("SELECT * FROM drive ORDER BY name COLLATE NOCASE, id").fetchall()
+        items = db.execute("SELECT drive_id, category, size_bytes FROM drive_content ORDER BY id").fetchall()
+    total = sum(drive["total_bytes"] for drive in drives)
+    free = sum(drive["free_bytes"] for drive in drives)
+    used = total - free
+    category_sizes = defaultdict(lambda: defaultdict(int))
+    drive_sizes = defaultdict(lambda: defaultdict(int))
+    labels = {}
+    for item in items:
+        key = item["category"].casefold()
+        category_sizes[key][item["drive_id"]] += item["size_bytes"]
+        drive_sizes[item["drive_id"]][key] += item["size_bytes"]
+        labels.setdefault(key, item["category"])
+    drive_names = {drive["id"]: drive["name"] for drive in drives}
+    categories_chart = sorted(
+        (
+            (labels[key], sum(sizes.values()), [(drive_names[id_], size) for id_, size in sizes.items()])
+            for key, sizes in category_sizes.items()
+        ),
+        key=lambda entry: (-entry[1], entry[0].casefold()),
+    )
+    content_by_drive = {
+        id_: [(labels[key], size) for key, size in sizes.items()]
+        for id_, sizes in drive_sizes.items()
+    }
+    unclassified_by_drive = {
+        drive["id"]: drive["total_bytes"] - drive["free_bytes"] - sum(drive_sizes[drive["id"]].values())
+        for drive in drives
+    }
+    return render_template(
+        "storage/index.html", drives=drives, view=view, total=total, free=free,
+        used=used, categories=categories_chart, unclassified=sum(unclassified_by_drive.values()),
+        content_by_drive=content_by_drive, unclassified_by_drive=unclassified_by_drive,
+        unclassified_contributors=[
+            (drive_names[drive_id], size) for drive_id, size in unclassified_by_drive.items() if size
+        ],
+        free_contributors=[(drive["name"], drive["free_bytes"]) for drive in drives],
+        largest=max((drive["total_bytes"] for drive in drives), default=1),
+    )
+
+
+@storage.get("/<int:drive_id>")
+def detail(drive_id):
+    with closing(connect(current_app.instance_path)) as db, db:
+        db.execute("BEGIN")
+        drive = get_drive(db, drive_id)
+        items = db.execute(
+            "SELECT * FROM drive_content WHERE drive_id = ? ORDER BY name COLLATE NOCASE, id",
+            (drive_id,),
+        ).fetchall()
+    used = drive["total_bytes"] - drive["free_bytes"]
+    return render_template(
+        "storage/detail.html", drive=drive, items=items, used=used,
+        unclassified=used - sum(item["size_bytes"] for item in items),
+    )
+
+
+@storage.route("/new", methods=["GET", "POST"])
+@storage.route("/<int:drive_id>/edit", methods=["GET", "POST"])
+def drive_form(drive_id=None):
+    error = None
+    with closing(connect(current_app.instance_path)) as db, db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        drive = get_drive(db, drive_id) if drive_id is not None else None
+        existing = db.execute(
+            "SELECT category, size_bytes FROM drive_content WHERE drive_id = ?", (drive_id,)
+        ).fetchall() if drive else []
+        options = content_options(db, existing)
+        if request.method == "POST":
+            values = request.form
+            try:
+                name, kind, details = record_fields(values, "type")
+                if kind not in DRIVE_TYPES:
+                    raise ValueError("Choose HDD or SSD as the drive type.")
+                total = size_value(values, "total", "total size")
+                free = size_value(values, "free", "available size", allow_zero=True)
+                if free > total:
+                    raise ValueError("Available size cannot exceed total size.")
+                remaining = total - free - sum(row["size_bytes"] for row in existing)
+                if remaining < 0:
+                    raise ValueError("Used space must cover the sizes of all recorded content.")
+                entries = selected_content(values, options, remaining, required=not existing)
+                if drive:
+                    db.execute(
+                        "UPDATE drive SET name=?, type=?, total_bytes=?, free_bytes=?, details=? WHERE id=?",
+                        (name, kind, total, free, details, drive_id),
+                    )
+                else:
+                    drive_id = db.execute(
+                        "INSERT INTO drive (name, type, total_bytes, free_bytes, details) VALUES (?, ?, ?, ?, ?)",
+                        (name, kind, total, free, details),
+                    ).lastrowid
+                insert_content(db, drive_id, entries)
+                return redirect(url_for(".detail", drive_id=drive_id), code=303)
+            except ValueError as exc:
+                error = str(exc)
+        elif drive:
+            values = dict(drive) | input_size(drive["total_bytes"], "total") | input_size(drive["free_bytes"], "free")
+            legacy_type = drive["type"].upper()
+            values["type"] = next((kind for kind in DRIVE_TYPES if kind in legacy_type), "")
+        else:
+            values = {}
+    return render_template(
+        "storage/form.html", values=values, error=error, drive=drive, units=UNITS,
+        heading="Edit drive" if drive else "Add drive", content=False, drive_types=DRIVE_TYPES,
+        options=options, selected=request.form.getlist("selected"), selection_required=not existing,
+    ), 400 if error else 200
+
+
+@storage.route("/<int:drive_id>/content/new", methods=["GET", "POST"])
+def add_content(drive_id):
+    error = None
+    values = request.form
+    with closing(connect(current_app.instance_path)) as db, db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        drive = get_drive(db, drive_id)
+        existing = db.execute(
+            "SELECT category, size_bytes FROM drive_content WHERE drive_id = ?", (drive_id,)
+        ).fetchall()
+        remaining = drive["total_bytes"] - drive["free_bytes"] - sum(row["size_bytes"] for row in existing)
+        options = content_options(db, existing)
+        if request.method == "POST":
+            try:
+                entries = selected_content(values, options, remaining, required=True)
+                insert_content(db, drive_id, entries)
+                return redirect(url_for(".detail", drive_id=drive_id), code=303)
+            except ValueError as exc:
+                error = str(exc)
+    return render_template(
+        "storage/add_content.html", drive=drive, options=options, selected=values.getlist("selected"),
+        values=values, units=UNITS, error=error, remaining=remaining, selection_required=True,
+    ), 400 if error else 200
+
+
+@storage.route("/<int:drive_id>/content/<int:item_id>/edit", methods=["GET", "POST"])
+def content_form(drive_id, item_id):
+    error = None
+    with closing(connect(current_app.instance_path)) as db, db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        drive = get_drive(db, drive_id)
+        item = db.execute(
+            "SELECT * FROM drive_content WHERE id = ? AND drive_id = ?", (item_id, drive_id)
+        ).fetchone()
+        if item is None:
+            abort(404)
+        if request.method == "POST":
+            values = request.form
+            try:
+                name, category, details = record_fields(
+                    {**values, "category": item["category"]}, "category"
+                )
+                size = size_value(values, "size", "content size")
+                sizes = db.execute(
+                    "SELECT size_bytes FROM drive_content WHERE drive_id = ? AND id != ?",
+                    (drive_id, item_id),
+                )
+                if size + sum(row["size_bytes"] for row in sizes) > drive["total_bytes"] - drive["free_bytes"]:
+                    raise ValueError("Recorded content cannot exceed this drive's used space.")
+                db.execute(
+                    "UPDATE drive_content SET name=?, size_bytes=?, details=? WHERE id=?",
+                    (name, size, details, item_id),
+                )
+                return redirect(url_for(".detail", drive_id=drive_id), code=303)
+            except ValueError as exc:
+                error = str(exc)
+        else:
+            values = dict(item) | input_size(item["size_bytes"], "size")
+    return render_template(
+        "storage/form.html", values=values, error=error, drive=drive, units=UNITS,
+        heading="Edit content", content=True, category=item["category"],
+    ), 400 if error else 200
