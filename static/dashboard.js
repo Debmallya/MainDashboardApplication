@@ -71,12 +71,26 @@ for (const chart of document.querySelectorAll('[data-chart-interaction]')) {
         activeChart = null;
     }
 
+    function position() {
+        const anchor = trigger.getBoundingClientRect();
+        const gutter = 8;
+        const below = window.innerHeight - anchor.bottom - gutter;
+        const above = anchor.top - gutter;
+        const width = popover.offsetWidth;
+        popover.style.maxHeight = '';
+        const placeBelow = popover.offsetHeight <= below || below >= above;
+        popover.style.maxHeight = `${Math.max(1, placeBelow ? below : above)}px`;
+        popover.style.left = `${Math.max(gutter, Math.min(anchor.right - width, window.innerWidth - width - gutter))}px`;
+        popover.style.top = `${placeBelow ? anchor.bottom : anchor.top - popover.offsetHeight}px`;
+    }
+
     function open() {
         if (activeChart?.element !== chart) {
             activeChart?.close();
-            activeChart = { element: chart, close };
+            activeChart = { element: chart, close, position };
         }
         popover.hidden = false;
+        position();
         trigger.setAttribute('aria-expanded', 'true');
     }
 
@@ -105,6 +119,9 @@ for (const chart of document.querySelectorAll('[data-chart-interaction]')) {
         }
     });
 }
+
+window.addEventListener('resize', () => activeChart?.position());
+document.querySelector('.app-viewport')?.addEventListener('scroll', () => activeChart?.position(), { passive: true });
 
 document.addEventListener('pointerdown', (event) => {
     if (activeChart && !activeChart.element.contains(event.target)) activeChart.close();

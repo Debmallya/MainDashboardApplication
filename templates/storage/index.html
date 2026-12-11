@@ -15,20 +15,18 @@
 {% macro swatch(color) %}
 <span class="chart-swatch" style="--segment-color: {{ color }}" aria-hidden="true"></span>
 {% endmacro %}
-{% block title %}Storage Drives{% endblock %}
+{% block title %}External Storage Manager{% endblock %}
 {% block content %}
-<div class="workspace storage-workspace">
-  <a class="back" href="{{ url_for('home') }}">{{ icon('arrow', 17) }} All applications</a>
+<div class="workspace storage-dashboard">
   <div class="section-heading">
     <div class="storage-module-heading">
-      {% if config.STORAGE_MODE == 'testdb' %}<p class="app-type">Test database</p>{% endif %}
       <div class="storage-title">
         <span class="storage-title-icon">{{ icon('drive', 28) }}</span>
-        <h1>Storage Drives</h1>
+        <h1>External Storage Manager</h1>
       </div>
-      <p class="storage-subtitle">Monitor capacity and track the contents of your drives.</p>
     </div>
     <div class="form-actions">
+      {% if config.STORAGE_MODE == 'testdb' %}<span class="app-type">Test database</span>{% endif %}
       <a class="button secondary" href="{{ url_for('.catalog') }}">{{ icon('list', 17) }} Content Types</a>
       <a class="button primary" href="{{ url_for('.drive_form') }}">{{ icon('plus', 18) }} Add drive</a>
     </div>
@@ -41,7 +39,8 @@
     <div><dt>Available space</dt><dd>{{ free|capacity }}</dd></div>
   </dl>
 
-  <section class="panel storage-panel" aria-labelledby="usage-title">
+  <div class="storage-overview">
+  <section class="panel overview-breakdown" aria-labelledby="usage-title">
     <div class="section-heading">
       <h2 id="usage-title">Storage breakdown</h2>
       <nav class="view-switch" aria-label="Storage breakdown view">
@@ -124,19 +123,19 @@
   </section>
 
   {% if drives %}
-  <section class="panel storage-panel" aria-labelledby="inventory-title">
+  <section class="panel overview-inventory" aria-labelledby="inventory-title">
     <h2 id="inventory-title">Drive inventory</h2>
     <ul class="tile-grid drive-inventory">
       {% for drive in drives %}
       {% set occupied = drive.total_bytes - drive.free_bytes %}
       <li class="drive-card">
         <div class="drive-card-top">
-          <span class="app-icon">{{ icon('drive', 22) }}</span>
-          <span class="drive-type">{{ drive.type }}</span>
+          <h3><a class="action-link" href="{{ url_for('.detail', drive_id=drive.id) }}">{{ drive.name }} {{ icon('arrow', 16) }}</a></h3>
+          <div class="drive-card-actions">
+            <span class="drive-type">{{ drive.type }}</span>
+            <a class="button secondary drive-card-edit" href="{{ url_for('.drive_form', drive_id=drive.id) }}" aria-label="Edit drive {{ drive.name }}">{{ icon('edit', 15) }} Edit</a>
+          </div>
         </div>
-        <h3>
-          <a class="action-link" href="{{ url_for('.detail', drive_id=drive.id) }}">{{ drive.name }} {{ icon('arrow', 16) }}</a>
-        </h3>
         <dl class="drive-capacities">
           {{ amount_row('Total', drive.total_bytes) }}
           {{ amount_row('Used', occupied) }}
@@ -146,11 +145,11 @@
           <span class="bar-used" style="width: {{ occupied / drive.total_bytes * 100 }}%"></span>
           <span class="bar-free" style="width: {{ drive.free_bytes / drive.total_bytes * 100 }}%"></span>
         </div>
-        <a class="button secondary drive-card-edit" href="{{ url_for('.drive_form', drive_id=drive.id) }}" aria-label="Edit drive {{ drive.name }}">{{ icon('edit', 15) }} Edit drive</a>
       </li>
       {% endfor %}
     </ul>
   </section>
   {% endif %}
+  </div>
 </div>
 {% endblock %}
