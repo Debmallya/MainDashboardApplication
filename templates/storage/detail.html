@@ -31,7 +31,7 @@
         <div><strong>{{ item.name }}</strong><p>{{ item.category }} · {{ item.size_bytes|capacity }}</p>{% if item.details %}<p class="record-details">{{ item.details }}</p>{% endif %}</div>
         <div class="form-actions">
           <a class="button secondary" href="{{ url_for('.content_form', drive_id=drive.id, item_id=item.id) }}" aria-label="Edit content {{ item.name }}">{{ icon('edit', 15) }} Edit</a>
-          <a class="button danger-outline" href="{{ url_for('.remove_content', drive_id=drive.id, item_id=item.id) }}" aria-label="Remove content {{ item.name }}">{{ icon('trash', 15) }} Remove</a>
+          <a class="button danger-outline" href="{{ url_for('.remove_content', drive_id=drive.id, item_id=item.id) }}" aria-label="Delete content {{ item.name }}">{{ icon('trash', 15) }} Delete</a>
         </div>
       </li>
       {% endfor %}

@@ -31,11 +31,13 @@ On macOS or Linux, use `python3 -m venv .venv`, then replace `.\.venv\Scripts\py
 
 The desktop overview places the breakdown and drive inventory side by side. On small screens or long lists, the content area scrolls beneath the fixed navigation.
 
-- Open **Content Types** from External Storage Manager to define or rename reusable types such as Photos or Backups.
-- Select **Add drive**. Choose **HDD** or **SSD**, enter the drive name and capacities, and select at least one content type with an occupied size. You can record more types later with **Add content** or adjust existing sizes with **Edit**.
+- Open **Content Types** from External Storage Manager to add, rename, or delete types. Deleting a type hides it from new selections while preserving existing entries and chart totals. Add the same name again to restore it.
+- Select **Add drive**. Choose **HDD** or **SSD** and enter the drive name and total size. Content types are optional. Leave available size blank to calculate it from recorded content, or enter an available size to keep a manual reading. You can add types later with **Add content** or adjust their sizes with **Edit**.
 - **By drive** shows the percentage of each drive occupied by content types and unclassified usage, plus the percentage available. Each bar represents 100% of its own drive. **By content** shows the overall capacity mix and ranked content types, with a filter for individual drives. Unclassified space is used capacity without a recorded content entry.
 - Hover, focus, or tap a chart bar to see its capacity breakdown and exact byte counts. Press Escape to dismiss the details.
-- On a drive page, choose **Delete drive** or **Remove** beside a content entry, then confirm. Deleting a drive removes its entries from the inventory and charts. Removing an entry moves its occupied size to unclassified usage. These actions update Workroom records only.
+- The **Capacity split** bar shows the used and available shares for the current view. Select a legend item in **By drive** to highlight it across all drives, or choose **All** to reset.
+- In **By content**, hover over either ring to see a slice's size, percentage, and byte count. Select a category to highlight its slice and show its size and share in the center. **Show all** resets the ring.
+- On a drive page, choose **Delete drive** or **Delete** beside a content entry, then confirm. You can also delete an entry from its edit form. Deleting a drive removes its entries from the inventory and charts. Deleting an entry returns its size to available space on an automatically calculated drive, or to unclassified usage on a manually measured drive. These actions update Workroom records only.
 - Sizes accept MB, GB, or TB using decimal units. Workroom stores exact byte counts and uses the capacity values you enter.
 
 ## Local LLM Chat

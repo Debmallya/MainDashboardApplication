@@ -5,7 +5,7 @@
   {% set back_url = url_for('.detail', drive_id=drive.id) %}
   <a class="back" href="{{ back_url }}">{{ icon('arrow', 17) }} {{ drive.name }}</a>
   <div class="workspace-heading">
-    <div><h1>Add content</h1><p>{{ remaining|capacity }} of used space available to classify</p></div>
+    <div><h1>Add content</h1><p>{{ remaining|capacity }} {{ 'available for new content' if drive.auto_free else 'of used space available to classify' }}</p></div>
   </div>
   <form method="post" class="panel stack">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set heading = 'Remove content' if item else 'Delete drive' %}
+{% set heading = 'Delete content' if item else 'Delete drive' %}
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <div class="workspace storage-form">
@@ -10,8 +10,8 @@
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
     <div class="removal-summary">
       {% if item %}
-      <p>Remove <strong>{{ item.name }}</strong> from <strong>{{ drive.name }}</strong>?</p>
-      <p>The entry's {{ item.size_bytes|capacity }} will count as unclassified used space.</p>
+      <p>Delete <strong>{{ item.name }}</strong> from <strong>{{ drive.name }}</strong>?</p>
+      <p>The entry's {{ item.size_bytes|capacity }} will count as {{ 'available space' if drive.auto_free else 'unclassified used space' }}.</p>
       {% else %}
       <p>Delete <strong>{{ drive.name }}</strong> and all of its recorded content?</p>
       <p>The drive's capacity and content will be removed from the storage charts.</p>

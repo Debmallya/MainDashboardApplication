@@ -3,7 +3,7 @@
 <div class="chart-interaction" data-chart-interaction>
   <button type="button" class="chart-trigger" aria-label="{{ label }} chart details" aria-controls="{{ id }}" aria-expanded="false">
     <span class="chart-track breakdown-track{% if gridlines %} chart-gridlines{% endif %}" aria-hidden="true">
-      {% for color, size in segments if size %}<span style="--segment-color: {{ color }}; width: {{ size / denominator * 100 }}%"></span>{% endfor %}
+      {% for color, size, key in segments if size %}<span data-chart-segment="{{ key }}" style="--segment-color: {{ color }}; width: {{ size / denominator * 100 }}%"></span>{% endfor %}
     </span>
   </button>
   <div class="chart-popover" id="{{ id }}" hidden>{{ caller() }}</div>
@@ -37,10 +37,29 @@
     <div><dt>Total capacity</dt><dd>{{ total|capacity }}</dd></div>
     <div><dt>Used space</dt><dd>{{ used|capacity }}</dd></div>
     <div><dt>Available space</dt><dd>{{ free|capacity }}</dd></div>
+    {% if drives %}
+    <div class="capacity-summary">
+      <dt>Capacity split</dt>
+      <dd>
+        <div class="capacity-summary-labels"><span>{{ used|capacity_share(total) }} used</span><span>{{ free|capacity_share(total) }} available</span></div>
+        {% call chart_bar('capacity-summary-chart', 'Used and available space', capacity_segments, total) %}
+          <strong>Used and available space</strong>
+          <dl class="chart-details">
+            {{ amount_row('Used space', used, exact=true, total=total) }}
+            {{ amount_row('Available space', free, exact=true, total=total) }}
+          </dl>
+          <p class="chart-note">Available by drive</p>
+          <dl class="chart-details">
+            {% for drive in chart_drives %}{{ amount_row(drive.name, drive.free_bytes, exact=true, total=drive.total_bytes) }}{% endfor %}
+          </dl>
+        {% endcall %}
+      </dd>
+    </div>
+    {% endif %}
   </dl>
 
   <div class="storage-overview">
-  <section class="panel overview-breakdown" aria-labelledby="usage-title">
+  <section class="panel overview-breakdown" aria-labelledby="usage-title"{% if view == 'drives' and drives %} data-chart-highlights{% endif %}>
     <div class="section-heading">
       <h2 id="usage-title">Storage breakdown</h2>
       <nav class="view-switch" aria-label="Storage breakdown view">
@@ -51,9 +70,12 @@
     {% if not drives %}
       <p class="empty">Add a drive to see your storage breakdown.</p>
     {% elif view == 'drives' %}
-      <p class="chart-description">Each bar represents 100% of that drive’s capacity.</p>
-      <ul class="chart-legend" aria-label="Capacity color key">
-        {% for _, label, color, _, _ in breakdown %}<li>{{ swatch(color) }} {{ label }}</li>{% endfor %}
+      <p class="chart-description">Each bar shows 100% of its drive. Select a category to highlight it.</p>
+      <ul class="chart-legend interactive-legend" aria-label="Highlight storage segments">
+        <li><button type="button" data-chart-highlight="" aria-pressed="true">All</button></li>
+        {% for kind, label, color, _, _ in breakdown %}
+        <li><button type="button" data-chart-highlight="{{ 'category:' ~ label if kind == 'category' else kind }}" aria-pressed="false">{{ swatch(color) }} {{ label }}</button></li>
+        {% endfor %}
       </ul>
       <div class="capacity-axis" aria-hidden="true">
         {% for tick in (0, 25, 50, 75, 100) %}<span style="--tick: {{ tick }}%">{{ tick }}%</span>{% endfor %}
@@ -92,19 +114,40 @@
         </select>
         <button type="submit" class="button secondary">Apply</button>
       </form>
-      <div class="composition-layout">
+      <div class="composition-layout" data-capacity-composition>
         <figure class="capacity-composition">
-          <div class="capacity-ring" style="--capacity-gradient: {{ ring_gradient }}">
-            <div class="capacity-ring-label"><strong>{{ used|capacity_share(total) }}</strong><span>{{ used|capacity }} used</span></div>
+          <figcaption>Capacity mix</figcaption>
+          <div class="capacity-dial">
+            <div class="capacity-ring" style="--capacity-gradient: {{ ring_gradient }}; --used-share: {{ used / total * 100 }}%"
+                 data-ring-slices="{{ ring_slices|tojson|forceescape }}" data-ring-usage="{{ ring_usage|tojson|forceescape }}">
+              <div class="capacity-ring-inner">
+                <div class="capacity-ring-label" aria-live="polite" aria-atomic="true">
+                  <span data-ring-label>Available space</span>
+                  <strong data-ring-share>{{ free|capacity_share(total) }}</strong>
+                  <span data-ring-amount>{{ free|capacity }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="ring-hover-detail" data-ring-tooltip hidden aria-hidden="true">
+              <strong></strong><p></p><small></small>
+            </div>
           </div>
-          <figcaption>{{ total|capacity }} total{% if selected_drive %} on {{ selected_drive.name }}{% else %} across {{ drives|length }} {{ 'drive' if drives|length == 1 else 'drives' }}{% endif %}</figcaption>
+          <div class="capacity-dial-footer">
+            <p class="capacity-dial-scope">{{ total|capacity }} total{% if selected_drive %} on {{ selected_drive.name }}{% else %} across {{ drives|length }} {{ 'drive' if drives|length == 1 else 'drives' }}{% endif %}</p>
+            <button class="capacity-reset" type="button" data-ring-reset aria-pressed="true">Show all</button>
+          </div>
         </figure>
         <ul class="chart-list composition-list">
           {% for kind, label, color, amount, contributors in breakdown %}
           {% set chart_id = 'category-chart-' ~ loop.index if kind == 'category' else kind ~ '-chart' %}
           <li>
-            <div class="chart-label"><strong>{{ swatch(color) }} {{ label }}</strong><span>{{ amount|capacity }} · {{ amount|capacity_share(total) }}</span></div>
-            {% call chart_bar(chart_id, label, [(color, amount)], total) %}
+            <div class="chart-label">
+              <button type="button" class="capacity-category" data-ring-focus="{{ loop.index }}"
+                      data-ring-name="{{ label }}" data-ring-value="{{ amount|capacity }}" data-ring-percent="{{ amount|capacity_share(total) }}" data-ring-bytes="{{ '{:,}'.format(amount) }} B"
+                      aria-pressed="false">{{ swatch(color) }} {{ label }}</button>
+              <span>{{ amount|capacity }} · {{ amount|capacity_share(total) }}</span>
+            </div>
+            {% call chart_bar(chart_id, label, [(color, amount, kind)], total) %}
               <strong>{{ label }}</strong>
               <p>{{ amount|capacity }} · {{ amount|capacity_share(total) }} of total capacity</p>
               <p>{{ '{:,}'.format(amount) }} B</p>

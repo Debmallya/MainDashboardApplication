@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% macro size_field(field, label) %}
+{% macro size_field(field, label, optional=false) %}
 <div class="size-field">
-  <label>{{ label }}<input name="{{ field }}" inputmode="decimal" maxlength="19" required value="{{ values.get(field, '') }}" placeholder="0"></label>
+  <label>{{ label }}{% if optional %} (optional){% endif %}<input name="{{ field }}" inputmode="decimal" maxlength="19"{% if optional %} aria-describedby="auto-free-hint"{% else %} required{% endif %} value="{{ values.get(field, '') }}" placeholder="{{ 'Automatic' if optional else '0' }}"></label>
   <label>Unit for {{ label|lower }}<select name="{{ field }}_unit">{% for unit in units %}<option{% if values.get(field ~ '_unit', 'GB') == unit %} selected{% endif %}>{{ unit }}</option>{% endfor %}</select></label>
+  {% if optional %}<small id="auto-free-hint" class="size-hint">Leave blank to count unallocated space as available.</small>{% endif %}
 </div>
 {% endmacro %}
 {% block title %}{{ heading }}{% endblock %}
@@ -27,12 +28,18 @@
       <label>Drive name<input name="name" required maxlength="80" value="{{ values.get('name', '') }}"></label>
       <label>Drive type<select name="type" required><option value="">Select drive type</option>{% for kind in drive_types %}<option{% if values.get('type') == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
       {{ size_field('total', 'Total size') }}
-      {{ size_field('free', 'Available size') }}
+      {{ size_field('free', 'Available size', optional=true) }}
     </div>
     {% include "storage/content_options.html" %}
     {% endif %}
     <label class="drive-notes">Content notes (optional)<textarea name="details" maxlength="4000" rows="4">{{ values.get('details', '') }}</textarea></label>
-    <div class="form-actions"><button class="button primary" type="submit"{% if not content and selection_required and not options %} disabled{% endif %}>{{ 'Save content' if content else 'Save drive' }}</button><a class="button secondary" href="{{ back_url }}">Cancel</a></div>
+    <div class="form-actions">
+      <button class="button primary" type="submit">{{ 'Save content' if content else 'Save drive' }}</button>
+      <a class="button secondary" href="{{ back_url }}">Cancel</a>
+      {% if content %}
+      <a class="button danger-outline" href="{{ url_for('.remove_content', drive_id=drive.id, item_id=item_id) }}">{{ icon('trash', 16) }} Delete content</a>
+      {% endif %}
+    </div>
   </form>
 </div>
 {% endblock %}

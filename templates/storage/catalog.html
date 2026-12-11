@@ -25,6 +25,7 @@
           <input type="hidden" name="type_id" value="{{ key }}">
           <input type="text" name="type_name" required maxlength="60" aria-label="Name for {{ name }}" value="{{ type_name if type_id == key else name }}">
           <button class="button secondary" type="submit" aria-label="Rename {{ name }}">Rename</button>
+          <a class="button danger-outline" href="{{ url_for('.delete_content_type', type_id=key) }}" aria-label="Delete content type {{ name }}">{{ icon('trash', 15) }} Delete</a>
         </form>
       </li>
       {% endfor %}

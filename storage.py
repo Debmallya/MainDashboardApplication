@@ -13,6 +13,7 @@ DRIVE_TYPES = ("HDD", "SSD")
 CHART_COLORS = ("#376b57", "#397598", "#8563a4", "#ad573a", "#a37b2e", "#417b83")
 UNCLASSIFIED_COLOR = "#849093"
 AVAILABLE_COLOR = "#bdcf8d"
+USED_COLOR = "#527963"
 
 
 def connect(database_path):
@@ -31,7 +32,8 @@ def initialize(database_path, *, seed=False):
                 type TEXT NOT NULL,
                 total_bytes INTEGER NOT NULL CHECK (total_bytes > 0),
                 free_bytes INTEGER NOT NULL CHECK (free_bytes BETWEEN 0 AND total_bytes),
-                details TEXT NOT NULL DEFAULT ''
+                details TEXT NOT NULL DEFAULT '',
+                auto_free INTEGER NOT NULL DEFAULT 0 CHECK (auto_free IN (0, 1))
             );
             CREATE TABLE IF NOT EXISTS drive_content (
                 id INTEGER PRIMARY KEY,
@@ -45,10 +47,15 @@ def initialize(database_path, *, seed=False):
             CREATE TABLE IF NOT EXISTS content_type (
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL,
-                name_key TEXT NOT NULL UNIQUE
+                name_key TEXT NOT NULL UNIQUE,
+                active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))
             );
         """)
         db.execute("BEGIN IMMEDIATE")
+        if not any(column["name"] == "auto_free" for column in db.execute("PRAGMA table_info(drive)")):
+            db.execute("ALTER TABLE drive ADD COLUMN auto_free INTEGER NOT NULL DEFAULT 0 CHECK (auto_free IN (0, 1))")
+        if not any(column["name"] == "active" for column in db.execute("PRAGMA table_info(content_type)")):
+            db.execute("ALTER TABLE content_type ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))")
         categories = db.execute("SELECT DISTINCT category FROM drive_content").fetchall()
         db.executemany(
             "INSERT OR IGNORE INTO content_type (name, name_key) VALUES (?, ?)",
@@ -149,11 +156,23 @@ def get_content(db, drive_id, item_id):
     return item
 
 
+def content_capacity(drive):
+    return drive["total_bytes"] if drive["auto_free"] else drive["total_bytes"] - drive["free_bytes"]
+
+
+def update_auto_free(db, drive, recorded):
+    if drive["auto_free"]:
+        db.execute(
+            "UPDATE drive SET free_bytes = ? WHERE id = ?",
+            (drive["total_bytes"] - recorded, drive["id"]),
+        )
+
+
 def content_options(db, existing=()):
     recorded = {row["category"].casefold() for row in existing}
     return {
         str(row["id"]): row["name"]
-        for row in db.execute("SELECT * FROM content_type ORDER BY name COLLATE NOCASE, id")
+        for row in db.execute("SELECT * FROM content_type WHERE active = 1 ORDER BY name COLLATE NOCASE, id")
         if row["name_key"] not in recorded
     }
 
@@ -167,7 +186,7 @@ def selected_content(values, options, remaining, *, required):
         for key, name in options.items() if key in selected
     ]
     if sum(size for _, size in entries) > remaining:
-        raise ValueError("The selected sizes exceed this drive's unclassified used space.")
+        raise ValueError("The selected sizes exceed the space available for content on this drive.")
     return entries
 
 
@@ -188,10 +207,16 @@ def catalog():
             db.execute("BEGIN IMMEDIATE")
         options = content_options(db)
         if request.method == "POST":
+            match = db.execute(
+                "SELECT id, active FROM content_type WHERE name_key = ?", (name.casefold(),)
+            ).fetchone()
             if not name or len(name) > 60:
                 error = "Enter a content type name of up to 60 characters."
-            elif any(label.casefold() == name.casefold() for key, label in options.items() if key != type_id):
-                error = "That content type already exists."
+            elif match and str(match["id"]) != type_id and (match["active"] or type_id):
+                error = (
+                    "That content type already exists." if match["active"]
+                    else "That name belongs to a deleted type. Add it again to restore it."
+                )
             elif type_id:
                 if type_id not in options:
                     abort(404)
@@ -205,12 +230,29 @@ def catalog():
                     [(name, name, row["category"]) for row in categories if row["category"].casefold() == previous],
                 )
             else:
-                db.execute("INSERT INTO content_type (name, name_key) VALUES (?, ?)", (name, name.casefold()))
+                db.execute(
+                    "INSERT INTO content_type (name, name_key) VALUES (?, ?) "
+                    "ON CONFLICT(name_key) DO UPDATE SET active = 1",
+                    (name, name.casefold()),
+                )
             if not error:
                 return redirect(url_for(".catalog"), code=303)
     return render_template(
         "storage/catalog.html", options=options, error=error, type_name=name, type_id=type_id,
     ), 400 if error else 200
+
+
+@storage.route("/content-types/<int:type_id>/delete", methods=["GET", "POST"])
+def delete_content_type(type_id):
+    with closing(connect(current_app.config["STORAGE_DATABASE"])) as db, db:
+        if request.method == "POST":
+            if not db.execute("UPDATE content_type SET active = 0 WHERE id = ? AND active = 1", (type_id,)).rowcount:
+                abort(404)
+            return redirect(url_for(".catalog"), code=303)
+        item = db.execute("SELECT name FROM content_type WHERE id = ? AND active = 1", (type_id,)).fetchone()
+        if item is None:
+            abort(404)
+    return render_template("storage/confirm_type_removal.html", name=item["name"])
 
 
 @storage.get("/")
@@ -273,25 +315,38 @@ def index():
         [(drive["name"], drive["free_bytes"]) for drive in chart_drives if drive["free_bytes"]],
     ))
     ring_stops = []
+    ring_slices = []
     offset = 0
-    for _, _, color, size, _ in breakdown:
+    for index, (_, _, color, size, _) in enumerate(breakdown, start=1):
         if size:
             end = offset + size
-            ring_stops.append(f"{color} {offset / total * 100:.12f}% {end / total * 100:.12f}%")
+            end_share = end / total * 100
+            interval = f"{offset / total * 100:.12f}% {end_share:.12f}%"
+            ring_stops.append(f"{color} {interval}")
+            ring_slices.append({"index": str(index), "color": color, "interval": interval, "end": end_share})
             offset = end
     drive_segments = {
         drive["id"]: [
-            *((color, size) for _, color, size in content_by_drive[drive["id"]]),
-            (UNCLASSIFIED_COLOR, unclassified_by_drive[drive["id"]]),
-            (AVAILABLE_COLOR, drive["free_bytes"]),
+            *((color, size, f"category:{label}") for label, color, size in content_by_drive[drive["id"]]),
+            (UNCLASSIFIED_COLOR, unclassified_by_drive[drive["id"]], "unclassified"),
+            (AVAILABLE_COLOR, drive["free_bytes"], "available"),
         ]
         for drive in chart_drives
     }
     return render_template(
         "storage/index.html", drives=drives, view=view, total=total, free=free,
-        used=used, breakdown=breakdown, selected_drive=selected_drive, ring_gradient=", ".join(ring_stops),
+        used=used, breakdown=breakdown, selected_drive=selected_drive,
+        ring_gradient=", ".join(ring_stops), ring_slices=ring_slices,
+        ring_usage=[
+            {
+                "ringName": label, "ringValue": capacity(size),
+                "ringPercent": capacity_share(size, total), "ringBytes": f"{size:,} B",
+            }
+            for label, size in (("Used space", used), ("Available space", free))
+        ],
         content_by_drive=content_by_drive, unclassified_by_drive=unclassified_by_drive,
-        drive_segments=drive_segments,
+        drive_segments=drive_segments, chart_drives=chart_drives,
+        capacity_segments=[(USED_COLOR, used, "used"), (AVAILABLE_COLOR, free, "available")],
     )
 
 
@@ -330,29 +385,35 @@ def drive_form(drive_id=None):
                 if kind not in DRIVE_TYPES:
                     raise ValueError("Choose HDD or SSD as the drive type.")
                 total = size_value(values, "total", "total size")
-                free = size_value(values, "free", "available size", allow_zero=True)
+                auto_free = not values.get("free", "").strip()
+                free = 0 if auto_free else size_value(values, "free", "available size", allow_zero=True)
                 if free > total:
                     raise ValueError("Available size cannot exceed total size.")
-                remaining = total - free - sum(row["size_bytes"] for row in existing)
+                recorded = sum(row["size_bytes"] for row in existing)
+                remaining = total - free - recorded
                 if remaining < 0:
                     raise ValueError("Used space must cover the sizes of all recorded content.")
-                entries = selected_content(values, options, remaining, required=not existing)
+                entries = selected_content(values, options, remaining, required=False)
+                if auto_free:
+                    free = total - recorded - sum(size for _, size in entries)
                 if drive:
                     db.execute(
-                        "UPDATE drive SET name=?, type=?, total_bytes=?, free_bytes=?, details=? WHERE id=?",
-                        (name, kind, total, free, details, drive_id),
+                        "UPDATE drive SET name=?, type=?, total_bytes=?, free_bytes=?, details=?, auto_free=? WHERE id=?",
+                        (name, kind, total, free, details, auto_free, drive_id),
                     )
                 else:
                     drive_id = db.execute(
-                        "INSERT INTO drive (name, type, total_bytes, free_bytes, details) VALUES (?, ?, ?, ?, ?)",
-                        (name, kind, total, free, details),
+                        "INSERT INTO drive (name, type, total_bytes, free_bytes, details, auto_free) VALUES (?, ?, ?, ?, ?, ?)",
+                        (name, kind, total, free, details, auto_free),
                     ).lastrowid
                 insert_content(db, drive_id, entries)
                 return redirect(url_for(".detail", drive_id=drive_id), code=303)
             except ValueError as exc:
                 error = str(exc)
         elif drive:
-            values = dict(drive) | input_size(drive["total_bytes"], "total") | input_size(drive["free_bytes"], "free")
+            values = dict(drive) | input_size(drive["total_bytes"], "total")
+            if not drive["auto_free"]:
+                values.update(input_size(drive["free_bytes"], "free"))
             legacy_type = drive["type"].upper()
             values["type"] = next((kind for kind in DRIVE_TYPES if kind in legacy_type), "")
         else:
@@ -360,7 +421,7 @@ def drive_form(drive_id=None):
     return render_template(
         "storage/form.html", values=values, error=error, drive=drive, units=UNITS,
         heading="Edit drive" if drive else "Add drive", content=False, drive_types=DRIVE_TYPES,
-        options=options, selected=request.form.getlist("selected"), selection_required=not existing,
+        options=options, selected=request.form.getlist("selected"), selection_required=False,
     ), 400 if error else 200
 
 
@@ -375,12 +436,14 @@ def add_content(drive_id):
         existing = db.execute(
             "SELECT category, size_bytes FROM drive_content WHERE drive_id = ?", (drive_id,)
         ).fetchall()
-        remaining = drive["total_bytes"] - drive["free_bytes"] - sum(row["size_bytes"] for row in existing)
+        recorded = sum(row["size_bytes"] for row in existing)
+        remaining = content_capacity(drive) - recorded
         options = content_options(db, existing)
         if request.method == "POST":
             try:
                 entries = selected_content(values, options, remaining, required=True)
                 insert_content(db, drive_id, entries)
+                update_auto_free(db, drive, recorded + sum(size for _, size in entries))
                 return redirect(url_for(".detail", drive_id=drive_id), code=303)
             except ValueError as exc:
                 error = str(exc)
@@ -409,12 +472,14 @@ def content_form(drive_id, item_id):
                     "SELECT size_bytes FROM drive_content WHERE drive_id = ? AND id != ?",
                     (drive_id, item_id),
                 )
-                if size + sum(row["size_bytes"] for row in sizes) > drive["total_bytes"] - drive["free_bytes"]:
-                    raise ValueError("Recorded content cannot exceed this drive's used space.")
+                recorded = size + sum(row["size_bytes"] for row in sizes)
+                if recorded > content_capacity(drive):
+                    raise ValueError("Recorded content exceeds the available space for this drive.")
                 db.execute(
                     "UPDATE drive_content SET name=?, size_bytes=?, details=? WHERE id=?",
                     (name, size, details, item_id),
                 )
+                update_auto_free(db, drive, recorded)
                 return redirect(url_for(".detail", drive_id=drive_id), code=303)
             except ValueError as exc:
                 error = str(exc)
@@ -422,7 +487,7 @@ def content_form(drive_id, item_id):
             values = dict(item) | input_size(item["size_bytes"], "size")
     return render_template(
         "storage/form.html", values=values, error=error, drive=drive, units=UNITS,
-        heading="Edit content", content=True, category=item["category"],
+        heading="Edit content", content=True, category=item["category"], item_id=item["id"],
     ), 400 if error else 200
 
 
@@ -448,5 +513,6 @@ def remove_content(drive_id, item_id):
         item = get_content(db, drive_id, item_id)
         if request.method == "POST":
             db.execute("DELETE FROM drive_content WHERE id = ? AND drive_id = ?", (item_id, drive_id))
+            update_auto_free(db, drive, drive["total_bytes"] - drive["free_bytes"] - item["size_bytes"])
             return redirect(url_for(".detail", drive_id=drive_id), code=303)
     return render_template("storage/confirm_removal.html", drive=drive, item=item)

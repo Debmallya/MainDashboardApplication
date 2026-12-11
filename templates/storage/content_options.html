@@ -1,7 +1,7 @@
 <fieldset class="content-options"{% if selection_required %} data-content-required{% endif %}>
-  <legend>Content{% if selection_required %} (required){% endif %}</legend>
+  <legend>Content{{ ' (required)' if selection_required else ' (optional)' }}</legend>
   <div class="content-options-heading">
-    <p>{% if options %}{{ 'Select at least one type' if selection_required else 'Select any additional types' }} and enter the occupied size for each.{% elif selection_required %}Add a content type before saving this drive.{% else %}All defined types are recorded for this drive.{% endif %}</p>
+    <p>{% if options %}{{ 'Select at least one type' if selection_required else 'Select any types you want to track' }} and enter the occupied size for each.{% elif selection_required %}Define a new type to add more content to this drive.{% else %}Use Content Types to define categories you want to track.{% endif %}</p>
     <a class="action-link" href="{{ url_for('storage.catalog') }}">Content Types {{ icon('arrow', 15) }}</a>
   </div>
   {% if options %}<div class="content-option-grid">
