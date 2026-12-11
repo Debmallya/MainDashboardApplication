@@ -8,6 +8,11 @@
       <h2>External Storage Manager</h2>
       <p class="tile-description">Track drive capacity, free space, and what each drive contains.</p>
     </a>
+    <a class="tile" href="{{ url_for('llm_chat.index') }}">
+      <div class="tile-top"><span class="app-icon">{{ icon('chat') }}</span><span class="tile-arrow">{{ icon('arrow', 19) }}</span></div>
+      <h2>Local LLM Chat</h2>
+      <p class="tile-description">Chat with local Ollama models, add attachments, and revisit conversations.</p>
+    </a>
   </div>
 </section>
 {% endblock %}

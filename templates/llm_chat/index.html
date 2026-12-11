@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Local LLM Chat{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='llm_chat/vendor/github-dark.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='llm_chat/chat.css') }}">
+<script defer src="{{ url_for('static', filename='llm_chat/vendor/marked.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='llm_chat/vendor/purify.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='llm_chat/vendor/highlight.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='llm_chat/chat.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="llm-chat" id="localLlmChat"
+     data-model="{{ model }}" data-root="{{ url_for('llm_chat.index').rstrip('/') }}"
+     data-mode="{{ config.STORAGE_MODE }}" data-csrf="{{ session.csrf }}">
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M7 20h13"/><path d="M4.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l2.8 2.8a2 2 0 0 1 0 2.8L11 19.4a2 2 0 0 1-1.4.6H8.4a2 2 0 0 1-1.4-.6l-2.4-2.4a2 2 0 0 1 0-2.4z"/><path d="M9.5 9.7l5.6 5.6"/></symbol>
+  <symbol id="i-upload"viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+</svg>
+
+<aside id="sidebar" aria-label="Conversations">
+  <div class="chat-brand">
+    <div class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></div>
+    <h2 class="brand-name">Conversations</h2>
+  </div>
+  <div class="side-actions">
+    <div class="side-row">
+      <button id="newChat" class="new-chat" type="button"><svg class="icon"><use href="#i-plus"/></svg>New chat</button>
+      <button id="importBtn" class="new-chat square" type="button" title="Import chat from Markdown" aria-label="Import chat from Markdown"><svg class="icon"><use href="#i-upload"/></svg></button>
+      <input id="importFile" type="file" accept=".md,.markdown,text/markdown,text/plain" multiple hidden>
+    </div>
+    <div class="search">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <input id="search" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
+    </div>
+  </div>
+  <nav id="convList" aria-label="Saved chats"></nav>
+  <div class="side-foot">
+    <span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status">Connecting to Ollama…</span>
+    <button id="deleteAll" class="icon-btn small danger" type="button" title="Delete all chats" aria-label="Delete all chats" disabled><svg class="icon"><use href="#i-trash"/></svg></button>
+  </div>
+</aside>
+<div id="scrim"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="chat-heading">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Show conversations" aria-expanded="false" aria-controls="sidebar"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <span class="brand-mark chat-heading-mark"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+      <div class="chat-heading-copy"><h1>Local LLM Chat</h1><p class="chat-title" id="chatTitle">New chat</p></div>
+      <div class="conversation-actions" role="group" aria-label="Conversation actions">
+        <button id="clearBtn" class="icon-btn" type="button" title="Clear this chat’s messages" aria-label="Clear this chat's messages" disabled><svg class="icon"><use href="#i-eraser"/></svg></button>
+        <button id="exportBtn" class="icon-btn" type="button" title="Export chat as Markdown" aria-label="Export chat as Markdown" disabled><svg class="icon"><use href="#i-download"/></svg></button>
+        <button id="themeBtn" class="icon-btn" type="button"><svg class="icon"><use href="#i-moon"/></svg></button>
+      </div>
+    </div>
+    <div class="chat-controls">
+      <div class="chat-model-controls" role="group" aria-label="Ollama models">
+        <span class="model-label" id="chatModelLabel">Model</span>
+        <div class="model-picker" id="modelPicker">
+          <button id="modelBtn" class="model-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelMenu" aria-labelledby="chatModelLabel modelName" title="Choose a model">
+            <span class="dot" id="modelDot"></span>
+            <span id="modelName">{{ model }}</span>
+            <svg class="icon chevron"><use href="#i-chevron"/></svg>
+          </button>
+          <div class="model-menu" id="modelMenu" role="listbox" aria-label="Models" tabindex="-1" hidden></div>
+        </div>
+        <button id="installModelBtn" class="icon-btn install-model-btn" type="button" aria-haspopup="dialog" aria-controls="installModelDialog" title="Install model" aria-label="Install model"><svg class="icon"><use href="#i-download"/></svg><span>Install model</span></button>
+      </div>
+      <div class="chat-response-controls" role="group" aria-label="Response options">
+    <div class="token-wrap" id="tokenWrap" hidden>
+      <button id="tokenBtn" class="token-pill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tokenPop">
+        <svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="ring-bg" cx="10" cy="10" r="8"/><circle class="ring-fg" id="tokenRing" cx="10" cy="10" r="8"/></svg>
+        <span id="tokenText">0 tokens</span>
+      </button>
+      <div class="model-menu token-pop" id="tokenPop" role="dialog" aria-label="Token usage for this chat" tabindex="-1" hidden></div>
+    </div>
+    <label class="switch" title="Show the model's reasoning">
+      <input type="checkbox" id="showThinking"><span class="track"></span><span class="label">Reasoning</span>
+    </label>
+    <button id="suggestBtn" class="icon-btn toggle-btn" type="button" aria-pressed="true" title="Suggested next messages: on" aria-label="Suggested next messages"><svg class="icon"><use href="#i-bulb"/></svg></button>
+    <div class="model-picker" id="voicePicker" hidden>
+      <button id="voiceBtn" class="icon-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="voiceMenu" title="Read-aloud voice" aria-label="Choose the read-aloud voice"><svg class="icon"><use href="#i-speaker"/></svg></button>
+      <div class="model-menu" id="voiceMenu" role="listbox" aria-label="Voices" tabindex="-1" hidden></div>
+    </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="chat" aria-label="Chat messages"><div class="wrap" id="messages"></div></section>
+
+  <div class="composer-wrap">
+    <div class="composer" id="composer">
+      <div class="attach-list" id="attachList" hidden></div>
+      <textarea id="input" rows="1" placeholder="Write a message" aria-label="Message"></textarea>
+      <div class="composer-row">
+        <button id="attachBtn" class="icon-btn attach-btn" type="button" title="Attach documents or images" aria-label="Attach documents or images"><svg class="icon"><use href="#i-clip"/></svg></button>
+        <span id="recTimer" class="rec-timer" hidden>0:00</span>
+        <button id="micBtn" class="icon-btn mic-btn" type="button" title="Voice input" aria-label="Start voice input" aria-pressed="false"><svg class="icon"><use href="#i-mic"/></svg></button>
+        <button id="actionBtn" type="button" aria-label="Send message" title="Send message" disabled>
+          <span id="actionText">Send</span>
+          <svg class="icon send-icon"><use href="#i-send"/></svg>
+          <svg class="icon stop-icon"><use href="#i-stop"/></svg>
+        </button>
+      </div>
+      <input id="attachFile" type="file" multiple hidden
+        accept="image/*,.pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.json,.xml,.html,.htm,.css,.js,.ts,.jsx,.tsx,.py,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.rb,.php,.sql,.yaml,.yml,.toml,.ini,.cfg,.log,.sh,.bat,.ps1,.r,.swift,.kt">
+    </div>
+    <div class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line · drop or paste files to attach</div>
+  </div>
+</div>
+
+<dialog id="installModelDialog" class="install-model-dialog" aria-labelledby="installModelTitle">
+  <form id="installModelForm" class="stack">
+    <h2 id="installModelTitle">Install an Ollama model</h2>
+    <label>Model name<input id="installModelName" name="model" required maxlength="180" placeholder="e.g. qwen3:4b" autocomplete="off" spellcheck="false"></label>
+    <p class="install-hint">Ollama downloads the model to its local storage. <a href="https://ollama.com/search" target="_blank" rel="noopener noreferrer">Browse model names</a></p>
+    <progress id="installModelProgress" class="install-progress" aria-label="Current download layer progress" hidden></progress>
+    <p id="installModelStatus" class="install-status" role="status" hidden></p>
+    <div class="form-actions">
+      <button class="button primary" id="confirmModelInstall" type="submit">Install</button>
+      <button class="button secondary" id="closeModelInstall" type="button">Close</button>
+    </div>
+  </form>
+</dialog>
+</div>
+{% endblock %}

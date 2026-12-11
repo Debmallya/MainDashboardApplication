@@ -12,6 +12,7 @@ from flask import Flask, abort, current_app, g, render_template, request, sessio
 from flask.logging import default_handler
 from waitress import create_server
 
+from llm_chat import MAX_REQUEST_BYTES, llm_chat
 from storage import initialize, storage
 
 
@@ -90,7 +91,11 @@ def protect_forms():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(32)
     if request.method == "POST":
-        provided = request.form.get("csrf", "")
+        if request.blueprint == "llm_chat":
+            request.max_content_length = MAX_REQUEST_BYTES
+            provided = request.headers.get("X-CSRF-Token", "")
+        else:
+            provided = request.form.get("csrf", "")
         if not secrets.compare_digest(provided.encode(), session["csrf"].encode()):
             abort(400, "Invalid form token. Refresh the page and try again.")
 
@@ -146,6 +151,7 @@ def create_app(database, *, instance_path=None):
     )
     initialize(app.config["STORAGE_DATABASE"], seed=database == "testdb")
     app.register_blueprint(storage)
+    app.register_blueprint(llm_chat)
     app.before_request(protect_forms)
     app.after_request(log_request)
     app.add_url_rule("/", view_func=home)

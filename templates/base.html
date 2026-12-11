@@ -9,6 +9,7 @@
 {% elif name == 'list' %}<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>
 {% elif name == 'edit' %}<path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20z"/>
 {% elif name == 'trash' %}<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/>
+{% elif name == 'chat' %}<path d="M4 5h16v11H9l-5 4V5zM8 9h8m-8 3h5"/>
 {% endif %}
 </svg>
 {%- endmacro %}
@@ -21,6 +22,7 @@
   <title>{% block title %}Overview{% endblock %} | Workroom</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">

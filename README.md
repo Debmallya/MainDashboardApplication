@@ -1,6 +1,6 @@
 # Workroom
 
-Workroom is a local Python dashboard for purpose-built applications. Its first module is External Storage Manager. The home clock shows the browser's local time and date.
+Workroom is a local Python dashboard for External Storage Manager and Local LLM Chat. The navigation clock shows the browser's local time and date.
 
 ## Run on Windows
 
@@ -37,6 +37,15 @@ The desktop overview places the breakdown and drive inventory side by side. On s
 - Hover, focus, or tap a chart bar to see its capacity breakdown and exact byte counts. Press Escape to dismiss the details.
 - On a drive page, choose **Delete drive** or **Remove** beside a content entry, then confirm. Deleting a drive removes its entries from the inventory and charts. Removing an entry moves its occupied size to unclassified usage. These actions update Workroom records only.
 - Sizes accept MB, GB, or TB using decimal units. Workroom stores exact byte counts and uses the capacity values you enter.
+
+## Local LLM Chat
+
+Start Ollama and install a chat model, then open **Local LLM Chat** from Workroom. The model picker lists installed chat models. Workroom connects to Ollama at `http://127.0.0.1:11434` by default. Set `OLLAMA_HOST` to use a different Ollama instance.
+
+- To install from Workroom, select **Install model**, enter an Ollama model name such as `qwen3:4b`, and choose **Install**. Ollama downloads the model to its storage and Workroom refreshes the picker when the install completes.
+- Responses stream as Markdown with highlighted code. Reasoning and image attachments depend on the selected model.
+- Attach PDF, DOCX, text, or code files as context. Voice input uses local Whisper and may download its speech model on first use. Set `WHISPER_MODEL` to choose the speech model or `SUGGEST_MODEL` to choose the follow-up model.
+- Conversations are stored in this browser separately for each Workroom database mode. You can import Markdown exports from the previous demo.
 
 ## Logging
 
