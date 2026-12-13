@@ -7,7 +7,7 @@
       <span class="storage-title-icon">{{ icon('note', 26) }}</span>
       <h1>Notes Manager</h1>
     </div>
-    <a class="button primary" href="{{ url_for('.edit') }}">{{ icon('plus', 18) }} New note</a>
+    <a class="button primary" href="{{ url_for('.edit') }}" data-note-open>{{ icon('plus', 18) }} New note</a>
   </div>
   <div data-notes-board>
   {% if entries %}

@@ -296,14 +296,14 @@ if (noteOverlay && typeof noteOverlay.showModal === 'function') {
         else openSheet(link);
     }
 
-    board.addEventListener('click', handleClick);
-    noteOverlay.addEventListener('click', handleClick);
+    noteOverlay.closest('.notes-workspace').addEventListener('click', handleClick);
     noteOverlay.addEventListener('cancel', (event) => {
         if (saving) event.preventDefault();
     });
     noteOverlay.addEventListener('close', () => {
         opening?.abort();
-        const next = [...board.querySelectorAll('[data-note-open]')].find((link) => link.href === opener?.href);
+        const next = opener?.isConnected ? opener
+            : [...board.querySelectorAll('[data-note-open]')].find((link) => link.href === opener?.href);
         (next || document.querySelector('.notes-heading .primary')).focus({ preventScroll: true });
     });
 

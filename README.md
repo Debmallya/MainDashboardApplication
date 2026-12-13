@@ -51,7 +51,7 @@ Start Ollama and install a chat model, then open **Local LLM Chat** from Workroo
 
 ## Notes Manager
 
-Select **New note** to save a title, plain-text details, and one of 20 background colors. Each note appears in the grid with **View**, **Edit**, and **Delete** actions that open over the grid. Deletion requires confirmation. Notes are stored separately in `testdb` and `productiondb`.
+Select **New note** to save a title, plain-text details, and one of 20 background colors without leaving the grid. Each card has **View**, **Edit**, and **Delete** actions that use the same overlay. Deletion requires confirmation. Notes are stored separately in `testdb` and `productiondb`.
 
 ## Logging
 
