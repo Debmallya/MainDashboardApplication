@@ -20,6 +20,7 @@ if (sidebarToggle) {
     updateSidebar();
     sidebarToggle.hidden = false;
     sidebarToggle.addEventListener('click', () => {
+        document.body.classList.add('sidebar-motion');
         collapsed = !collapsed;
         updateSidebar();
         try {
