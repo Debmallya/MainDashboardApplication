@@ -14,6 +14,7 @@ from waitress import create_server
 
 from llm_chat import MAX_REQUEST_BYTES, llm_chat
 from storage import initialize, storage
+from notes import initialize_notes, notes
 
 
 INDIA_STANDARD_TIME = timezone(timedelta(hours=5, minutes=30), "IST")
@@ -150,8 +151,10 @@ def create_app(database, *, instance_path=None):
         STORAGE_DATABASE=data_dir / f"{database}.sqlite3",
     )
     initialize(app.config["STORAGE_DATABASE"], seed=database == "testdb")
+    initialize_notes(app.config["STORAGE_DATABASE"])
     app.register_blueprint(storage)
     app.register_blueprint(llm_chat)
+    app.register_blueprint(notes)
     app.before_request(protect_forms)
     app.after_request(log_request)
     app.add_url_rule("/", view_func=home)

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Notes Manager{% endblock %}
+{% block content %}
+<div class="workspace notes-workspace">
+  <div class="section-heading notes-heading">
+    <div class="storage-title">
+      <span class="storage-title-icon">{{ icon('note', 26) }}</span>
+      <h1>Notes Manager</h1>
+    </div>
+    <a class="button primary" href="{{ url_for('.edit') }}">{{ icon('plus', 18) }} New note</a>
+  </div>
+  <div data-notes-board>
+  {% if entries %}
+  <ul class="tile-grid notes-grid">
+    {% for note in entries %}
+    <li class="panel note-card" style="--note-color: {{ colors[note.color] }}">
+      <div class="note-card-paper">
+        <h2>{{ note.title }}</h2>
+        {% if note.details %}<p class="note-excerpt">{{ note.details|truncate(160, true, '…') }}</p>{% endif %}
+      </div>
+      <div class="form-actions note-card-actions">
+        <a class="button secondary" href="{{ url_for('.view', note_id=note.id) }}" data-note-open aria-label="View {{ note.title }}">{{ icon('arrow', 15) }} View</a>
+        <a class="button secondary" href="{{ url_for('.edit', note_id=note.id) }}" data-note-open aria-label="Edit {{ note.title }}">{{ icon('edit', 15) }} Edit</a>
+        <a class="button danger-outline" href="{{ url_for('.delete', note_id=note.id) }}" data-note-open aria-label="Delete {{ note.title }}">{{ icon('trash', 15) }} Delete</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="panel notes-empty">
+    <span class="app-icon">{{ icon('note', 24) }}</span>
+    <div><h2>No notes yet</h2><p class="empty">Select <strong>New note</strong> to create one.</p></div>
+  </div>
+  {% endif %}
+  </div>
+  <dialog id="note-overlay" class="panel note-dialog" aria-label="Note">
+    <div class="note-dialog-bar">
+      <button class="button secondary" type="button" data-note-close autofocus>Close</button>
+    </div>
+    <p data-note-status role="status" hidden></p>
+    <div data-note-body></div>
+  </dialog>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% set heading = 'Edit note' if note else 'New note' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="workspace">
+  {% set back_url = url_for('.view', note_id=note.id) if note else url_for('.index') %}
+  <a class="back" href="{{ back_url }}">{{ icon('arrow', 17) }} {{ 'View note' if note else 'Notes Manager' }}</a>
+  <section data-note-sheet>
+  <div class="workspace-heading"><h1>{{ heading }}</h1></div>
+  <form method="post" action="{{ url_for('.edit', note_id=note.id) if note else url_for('.edit') }}" enctype="multipart/form-data" class="panel stack note-editor">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <div class="stack note-editor-paper" data-note-paper style="--note-color: {{ colors.get(values.color, colors['Ivory']) }}">
+      <label>Title<input name="title" maxlength="120" required value="{{ values.title }}"></label>
+      <div class="note-field">
+        <label for="note-details">Details</label>
+        <textarea id="note-details" name="details" rows="8" maxlength="50000" placeholder="Write your note here">{{ values.details }}</textarea>
+      </div>
+    </div>
+    <fieldset class="note-palette">
+      <legend>Background color</legend>
+      <div class="note-swatches">
+        {% for name, hex in colors.items() %}
+        <label class="note-swatch" style="--note-color: {{ hex }}">
+          <input type="radio" name="color" value="{{ name }}" data-note-color="{{ hex }}" required{% if values.color == name %} checked{% endif %}>
+          <span>{{ name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button class="button primary" type="submit">Save note</button>
+      <a class="button secondary" href="{{ back_url }}" data-note-close>Cancel</a>
+    </div>
+  </form>
+  </section>
+</div>
+{% endblock %}

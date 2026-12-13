@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }}{% endblock %}
+{% block content %}
+<div class="workspace">
+  <a class="back" href="{{ url_for('.index') }}">{{ icon('arrow', 17) }} Notes Manager</a>
+  <article class="panel note-card note-reading" data-note-sheet style="--note-color: {{ colors[note.color] }}">
+    <div class="section-heading">
+      <h1>{{ note.title }}</h1>
+      <a class="button secondary" href="{{ url_for('.edit', note_id=note.id) }}" data-note-open>{{ icon('edit', 16) }} Edit note</a>
+    </div>
+    {% if note.details %}<p class="note-details">{{ note.details }}</p>{% else %}<p class="empty">This note has no details.</p>{% endif %}
+  </article>
+</div>
+{% endblock %}

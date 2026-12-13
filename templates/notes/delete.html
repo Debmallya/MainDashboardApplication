@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete note{% endblock %}
+{% block content %}
+<div class="workspace">
+  <a class="back" href="{{ url_for('.index') }}">{{ icon('arrow', 17) }} Notes Manager</a>
+  <form method="post" action="{{ url_for('.delete', note_id=note.id) }}" class="panel stack" data-note-sheet>
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <h1>Delete note?</h1>
+    <p>Delete <strong>{{ note.title }}</strong> permanently?</p>
+    <div class="form-actions">
+      <a class="button secondary" href="{{ url_for('.index') }}" data-note-close>Cancel</a>
+      <button class="button danger" type="submit">Delete note</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -230,3 +230,115 @@ document.addEventListener('pointerdown', (event) => {
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && activeChart) activeChart.close();
 });
+
+document.addEventListener('change', (event) => {
+    const choice = event.target.closest('[data-note-color]');
+    if (choice) choice.form.querySelector('[data-note-paper]').style.setProperty('--note-color', choice.dataset.noteColor);
+});
+
+const noteOverlay = document.querySelector('#note-overlay');
+if (noteOverlay && typeof noteOverlay.showModal === 'function') {
+    const board = document.querySelector('[data-notes-board]');
+    const body = noteOverlay.querySelector('[data-note-body]');
+    const status = noteOverlay.querySelector('[data-note-status]');
+    const parser = new DOMParser();
+    let opener;
+    let opening;
+    let saving = false;
+
+    function announce(message = '') {
+        status.textContent = message;
+        status.hidden = !message;
+    }
+
+    function renderSheet(sheet) {
+        body.replaceChildren(sheet);
+        const heading = sheet.querySelector('h1');
+        noteOverlay.setAttribute('aria-label', heading.textContent);
+        const focus = sheet.querySelector('[role="alert"], input[name="title"], [data-note-close]') || heading;
+        if (!focus.matches('a, button, input')) focus.tabIndex = -1;
+        focus.focus();
+    }
+
+    async function openSheet(link) {
+        opening?.abort();
+        const pending = new AbortController();
+        opening = pending;
+        if (!noteOverlay.open) {
+            opener = link;
+            body.replaceChildren();
+            noteOverlay.setAttribute('aria-label', 'Note');
+            noteOverlay.showModal();
+        }
+        announce('Loading note…');
+        try {
+            const response = await fetch(link.href, { signal: pending.signal });
+            const sheet = parser.parseFromString(await response.text(), 'text/html').querySelector('[data-note-sheet]');
+            if (pending.signal.aborted) return;
+            if (!response.ok || !sheet) throw new Error();
+            announce();
+            renderSheet(sheet);
+        } catch {
+            if (!pending.signal.aborted) announce('Could not open the note. Close this window and try again.');
+        } finally {
+            if (opening === pending) opening = null;
+        }
+    }
+
+    function handleClick(event) {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const close = event.target.closest('[data-note-close]');
+        const link = event.target.closest('[data-note-open]');
+        if (!close && !link) return;
+        event.preventDefault();
+        if (saving) return;
+        if (close) noteOverlay.close();
+        else openSheet(link);
+    }
+
+    board.addEventListener('click', handleClick);
+    noteOverlay.addEventListener('click', handleClick);
+    noteOverlay.addEventListener('cancel', (event) => {
+        if (saving) event.preventDefault();
+    });
+    noteOverlay.addEventListener('close', () => {
+        opening?.abort();
+        const next = [...board.querySelectorAll('[data-note-open]')].find((link) => link.href === opener?.href);
+        (next || document.querySelector('.notes-heading .primary')).focus({ preventScroll: true });
+    });
+
+    noteOverlay.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (saving || opening) return;
+        const form = event.target;
+        const button = event.submitter;
+        const payload = new FormData(form);
+        saving = true;
+        if (button) button.disabled = true;
+        announce('Updating notes…');
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'X-Notes-Overlay': '1' },
+                body: payload,
+            });
+            const page = parser.parseFromString(await response.text(), 'text/html');
+            const updated = page.querySelector('[data-notes-board]');
+            const sheet = page.querySelector('[data-note-sheet]');
+            if (response.ok && updated) {
+                board.replaceChildren(...updated.childNodes);
+                noteOverlay.close();
+            } else if (response.status === 400 && sheet) {
+                announce();
+                renderSheet(sheet);
+            } else {
+                throw new Error();
+            }
+        } catch {
+            announce('Could not update the notes. Close this window to check the grid before trying again.');
+        } finally {
+            saving = false;
+            if (button) button.disabled = false;
+        }
+    });
+}

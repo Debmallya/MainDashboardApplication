@@ -1,6 +1,6 @@
 # Workroom
 
-Workroom is a local Python dashboard for External Storage Manager and Local LLM Chat. The navigation clock shows the browser's local time and date.
+Workroom is a local Python dashboard for External Storage Manager, Local LLM Chat, and Notes Manager. The navigation clock shows the browser's local time and date.
 
 ## Run on Windows
 
@@ -48,6 +48,10 @@ Start Ollama and install a chat model, then open **Local LLM Chat** from Workroo
 - Responses stream as Markdown with highlighted code. Reasoning and image attachments depend on the selected model.
 - Attach PDF, DOCX, text, or code files as context. Voice input uses local Whisper and may download its speech model on first use. Set `WHISPER_MODEL` to choose the speech model or `SUGGEST_MODEL` to choose the follow-up model.
 - Conversations are stored in this browser separately for each Workroom database mode. You can import Markdown exports from the previous demo.
+
+## Notes Manager
+
+Select **New note** to save a title, plain-text details, and one of 20 background colors. Each note appears in the grid with **View**, **Edit**, and **Delete** actions that open over the grid. Deletion requires confirmation. Notes are stored separately in `testdb` and `productiondb`.
 
 ## Logging
 
