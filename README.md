@@ -67,7 +67,7 @@ Each request entry records an Indian Standard Time timestamp (IST, UTC+05:30) su
 - `storage.py` contains the External Storage Manager blueprint and SQLite schema.
 - `templates/` contains the shared shell and application views.
 - `static/` contains the shared styles and browser clock.
-- `static/fonts/` contains Roboto for the interface, Bitcount Grid Double for the clock digits, and their open font licenses.
+- Workroom uses the bundled Roboto font for the interface and clock.
 - `instance/` contains local databases and session keys. Back up `productiondb.sqlite3` to preserve your production inventory. Any existing `dashboard.sqlite3` from an earlier version is left in place.
 
 The server binds to loopback on port 4000 for single-user local use.

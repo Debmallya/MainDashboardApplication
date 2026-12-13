@@ -3,8 +3,8 @@
 {% block content %}
 <div class="workspace notes-workspace">
   <div class="section-heading notes-heading">
-    <div class="storage-title">
-      <span class="storage-title-icon">{{ icon('note', 26) }}</span>
+    <div class="notes-title">
+      <span class="app-icon notes-icon">{{ icon('note', 26) }}</span>
       <h1>Notes Manager</h1>
     </div>
     <a class="button primary" href="{{ url_for('.edit') }}" data-note-open>{{ icon('plus', 18) }} New note</a>
@@ -28,7 +28,7 @@
   </ul>
   {% else %}
   <div class="panel notes-empty">
-    <span class="app-icon">{{ icon('note', 24) }}</span>
+    <span class="app-icon notes-icon">{{ icon('note', 24) }}</span>
     <div><h2>No notes yet</h2><p class="empty">Select <strong>New note</strong> to create one.</p></div>
   </div>
   {% endif %}

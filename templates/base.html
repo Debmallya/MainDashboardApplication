@@ -1,7 +1,6 @@
 {% macro icon(name, size=24) -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-{% if name == 'grid' %}<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
-{% elif name == 'drive' %}<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18m-5 3h2"/>
+{% if name == 'drive' %}<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18m-5 3h2"/>
 {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
 {% elif name == 'arrow' %}<path d="M5 12h14m-6-6 6 6-6 6"/>
 {% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
@@ -10,7 +9,7 @@
 {% elif name == 'edit' %}<path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20z"/>
 {% elif name == 'trash' %}<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/>
 {% elif name == 'chat' %}<path d="M4 5h16v11H9l-5 4V5zM8 9h8m-8 3h5"/>
-{% elif name == 'note' %}<path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4"/>
+{% elif name == 'note' %}<path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13.5 3.5V9H19M8.5 12.5h7m-7 4h5"/>
 {% elif name == 'sidebar' %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m-2-12H5m2 4H5"/>
 {% endif %}
 </svg>
@@ -22,6 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f1f4fa">
   <title>{% block title %}Overview{% endblock %} | Workroom</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='workroom-mark.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
   {% block head %}{% endblock %}
@@ -29,10 +29,7 @@
 <body>
   <header class="site-header">
     <div class="frame header-inner">
-      <div class="header-start">
-        <button class="sidebar-toggle" type="button" aria-controls="app-navigation" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" hidden>{{ icon('sidebar', 20) }}</button>
-        <a class="brand" href="{{ url_for('home') }}"><span class="brand-icon">{{ icon('grid', 17) }}</span>Workroom</a>
-      </div>
+      <a class="brand" href="{{ url_for('home') }}"><img class="brand-icon" src="{{ url_for('static', filename='workroom-mark.svg') }}" width="34" height="34" alt="">Workroom</a>
       <div class="nav-clock" role="group" aria-label="Local time and date">
         <span class="nav-clock-icon">{{ icon('clock', 17) }}</span>
         <div class="nav-clock-reading">
@@ -47,6 +44,7 @@
     <a class="nav-link" href="{{ url_for('storage.index') }}"{% if request.blueprint == 'storage' %} aria-current="location"{% endif %}>{{ icon('drive', 19) }} <span class="nav-label">Storage</span><span class="nav-tooltip" aria-hidden="true">External Storage Manager</span></a>
     <a class="nav-link" href="{{ url_for('llm_chat.index') }}"{% if request.blueprint == 'llm_chat' %} aria-current="location"{% endif %}>{{ icon('chat', 19) }} <span class="nav-label">Local chat</span><span class="nav-tooltip" aria-hidden="true">Local LLM Chat</span></a>
     <a class="nav-link" href="{{ url_for('notes.index') }}"{% if request.blueprint == 'notes' %} aria-current="location"{% endif %}>{{ icon('note', 19) }} <span class="nav-label">Notes</span><span class="nav-tooltip" aria-hidden="true">Notes Manager</span></a>
+    <button class="sidebar-toggle" type="button" aria-controls="app-navigation" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" hidden>{{ icon('sidebar', 20) }} <span class="nav-label" aria-hidden="true">Collapse sidebar</span></button>
   </nav>
   <main class="frame app-viewport" tabindex="0">{% block content %}{% endblock %}</main>
 </body>

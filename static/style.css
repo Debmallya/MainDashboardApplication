@@ -14,15 +14,6 @@
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-@font-face {
-  font-family: "Bitcount Grid Double";
-  src: url("fonts/bitcount-grid-double-clock.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  unicode-range: U+002D, U+0030-003A;
-}
-
 :root {
   color-scheme: light;
   --paper: #f1f4fa;
@@ -63,12 +54,11 @@ h1, h2, h3 { line-height: 1.12; }
 .app-viewport:focus-visible { outline-offset: -3px; }
 .site-header { grid-area: header; background: var(--white); border-bottom: 1px solid var(--line); }
 .header-inner { min-height: 63px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.header-start { display: flex; align-items: center; gap: 12px; }
 .sidebar-toggle { display: none; }
 .brand { justify-self: start; display: inline-flex; gap: 11px; align-items: center; border-radius: 9px; font-weight: 750; letter-spacing: -.035em; font-size: 1.25rem; }
-.brand-icon, .app-icon { display: inline-grid; place-items: center; flex: none; }
-.brand-icon { width: 34px; height: 34px; border-radius: 10px; color: var(--accent); background: var(--primary-color); }
-.brand:hover .brand-icon, .brand:focus-visible .brand-icon { background: var(--primary-hover); }
+.app-icon { display: inline-grid; place-items: center; flex: none; }
+.brand-icon { display: block; flex: none; }
+.brand:hover .brand-icon, .brand:focus-visible .brand-icon { filter: brightness(1.15); }
 .app-navigation {
   grid-area: navigation;
   display: flex;
@@ -96,20 +86,25 @@ h1, h2, h3 { line-height: 1.12; }
   .nav-link { position: relative; padding-inline: 6px 0; }
   .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sidebar-toggle:not([hidden]) {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    margin-top: auto;
+    padding: 0 8px;
     border: 1px solid var(--line);
     border-radius: 9px;
     background: var(--white);
     color: var(--primary-color);
+    font-size: .83rem;
+    font-weight: 650;
   }
+  .sidebar-toggle svg { flex: none; }
   .sidebar-toggle:hover, .sidebar-toggle[aria-expanded="false"] { background: var(--action-surface); border-color: var(--action-border); }
   body.sidebar-collapsed { --sidebar-width: 60px; }
   .sidebar-collapsed .app-navigation { position: relative; z-index: 3; }
   .sidebar-collapsed .nav-link { padding-inline-start: 10px; }
+  .sidebar-collapsed .sidebar-toggle:not([hidden]) { padding-inline-start: 10px; padding-inline-end: 0; }
   .sidebar-collapsed .nav-label { opacity: 0; }
   .sidebar-collapsed .nav-link:not([data-tooltip-dismissed]):is(:hover, :focus-visible) .nav-tooltip {
     display: block;
@@ -148,7 +143,7 @@ h1, h2, h3 { line-height: 1.12; }
 }
 .nav-clock-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--primary-color); color: var(--accent); }
 .nav-clock-reading { display: grid; justify-items: start; row-gap: 3px; white-space: nowrap; }
-#live-time { font: 500 1.28rem/1 "Bitcount Grid Double", monospace; font-variant-numeric: tabular-nums; }
+#live-time { font-size: 1.28rem; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
 .nav-clock-date { display: flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 550; line-height: 1.25; color: var(--muted); }
 .nav-clock-date span { padding-inline-start: 6px; border-inline-start: 1px solid var(--action-border); font-size: .67rem; font-weight: 750; }
 .applications { padding-block: clamp(15px, 3vw, 38px); }
@@ -203,7 +198,7 @@ h1, h2, h3 { line-height: 1.12; }
 .tile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .app-icon { width: 48px; height: 48px; border-radius: 13px; background: var(--accent); color: var(--primary-color); }
 .tile-chat .app-icon { background: #d9f3ed; color: #135957; }
-.tile-notes .app-icon, .notes-empty .app-icon { background: #ffedcf; color: #7f4b15; }
+.notes-icon { background: var(--accent); color: var(--primary-color); border: 1px solid var(--action-border); }
 .tile-arrow { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; color: var(--primary-color); background: var(--action-surface); transition: background-color .16s ease, color .16s ease; }
 .tile:hover .tile-arrow, .tile:focus-visible .tile-arrow { color: var(--white); background: var(--primary-color); }
 .app-type { font-size: .78rem; font-weight: 700; color: var(--muted); }
@@ -659,7 +654,9 @@ textarea { resize: vertical; }
 .overview-inventory .drive-inventory { gap: 8px; margin-top: 10px; }
 
 .notes-heading { padding-bottom: 13px; border-bottom: 1px solid var(--line); }
-.notes-heading .storage-title-icon { color: #7f4b15; background: #ffedcf; border-color: #efd6ae; }
+.notes-title { display: flex; align-items: center; gap: clamp(10px, 1.25vw, 17px); min-width: 0; }
+.notes-title h1 { min-width: 0; }
+.notes-title .notes-icon { width: clamp(42px, 5vw, 56px); height: auto; aspect-ratio: 1; }
 .notes-grid { padding: 0; margin: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); }
 .note-card { display: grid; gap: 0; min-width: 0; background: var(--note-color); overflow-wrap: anywhere; }
 .notes-grid .note-card { padding: 0; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; }
