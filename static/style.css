@@ -42,8 +42,9 @@
 }
 * { box-sizing: border-box; }
 body {
+  --sidebar-width: 160px;
   display: grid;
-  grid-template: "header header" auto "navigation main" minmax(0, 1fr) / 160px minmax(0, 1fr);
+  grid-template: "header header" auto "navigation main" minmax(0, 1fr) / var(--sidebar-width) minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   margin: 0;
@@ -62,6 +63,8 @@ h1, h2, h3 { line-height: 1.12; }
 .app-viewport:focus-visible { outline-offset: -3px; }
 .site-header { grid-area: header; background: var(--white); border-bottom: 1px solid var(--line); }
 .header-inner { min-height: 63px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.header-start { display: flex; align-items: center; gap: 12px; }
+.sidebar-toggle { display: none; }
 .brand { justify-self: start; display: inline-flex; gap: 11px; align-items: center; border-radius: 9px; font-weight: 750; letter-spacing: -.035em; font-size: 1.25rem; }
 .brand-icon, .app-icon { display: inline-grid; place-items: center; flex: none; }
 .brand-icon { width: 34px; height: 34px; border-radius: 10px; color: var(--accent); background: var(--primary-color); }
@@ -79,6 +82,24 @@ h1, h2, h3 { line-height: 1.12; }
 .nav-link { display: inline-flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 40px; border: 1px solid transparent; border-radius: 9px; color: var(--muted); font-size: .9rem; font-weight: 650; }
 .nav-link:hover { background: var(--action-hover); border-color: var(--action-border); }
 .nav-link[aria-current] { background: var(--action-surface); border-color: var(--action-border); color: var(--primary-color); }
+@media (width > 1050px) {
+  .sidebar-toggle:not([hidden]) {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--white);
+    color: var(--primary-color);
+  }
+  .sidebar-toggle:hover, .sidebar-toggle[aria-expanded="false"] { background: var(--action-surface); border-color: var(--action-border); }
+  body.sidebar-collapsed { --sidebar-width: 60px; }
+  .sidebar-collapsed .app-navigation { padding-inline: 9px; }
+  .sidebar-collapsed .nav-link { position: relative; justify-content: center; padding-inline: 0; }
+  .sidebar-collapsed .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .nav-clock {
   justify-self: end;
   display: grid;

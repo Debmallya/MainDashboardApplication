@@ -1,3 +1,35 @@
+const sidebarToggle = document.querySelector('.sidebar-toggle');
+
+if (sidebarToggle) {
+    const preferenceKey = 'workroom.sidebarCollapsed';
+    let collapsed = false;
+    try {
+        collapsed = localStorage.getItem(preferenceKey) === 'true';
+    } catch {
+        // Keep the toggle usable when storage is unavailable.
+    }
+
+    function updateSidebar() {
+        document.body.classList.toggle('sidebar-collapsed', collapsed);
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+        const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+        sidebarToggle.setAttribute('aria-label', label);
+        sidebarToggle.title = label;
+    }
+
+    updateSidebar();
+    sidebarToggle.hidden = false;
+    sidebarToggle.addEventListener('click', () => {
+        collapsed = !collapsed;
+        updateSidebar();
+        try {
+            localStorage.setItem(preferenceKey, String(collapsed));
+        } catch {
+            // The layout still updates for the current page.
+        }
+    });
+}
+
 const clock = document.querySelector('#live-time');
 const date = document.querySelector('#live-date');
 
