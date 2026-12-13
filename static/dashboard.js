@@ -2,23 +2,21 @@ const clock = document.querySelector('#live-time');
 const date = document.querySelector('#live-date');
 
 if (clock && date) {
+    const timeZone = 'Asia/Kolkata';
     const timeFormat = new Intl.DateTimeFormat(undefined, {
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', numberingSystem: 'latn',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', numberingSystem: 'latn', timeZone,
     });
     const dateFormat = new Intl.DateTimeFormat(undefined, {
-        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone,
     });
     const localDateFormat = new Intl.DateTimeFormat('sv-SE', {
-        year: 'numeric', month: '2-digit', day: '2-digit',
-    });
-    const localTimeFormat = new Intl.DateTimeFormat('sv-SE', {
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+        year: 'numeric', month: '2-digit', day: '2-digit', timeZone,
     });
 
     function updateClock() {
         const now = new Date();
         clock.textContent = timeFormat.format(now);
-        clock.dateTime = localTimeFormat.format(now);
+        clock.dateTime = timeFormat.format(now) + '+05:30';
         date.textContent = dateFormat.format(now);
         date.dateTime = localDateFormat.format(now);
     }

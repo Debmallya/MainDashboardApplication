@@ -10,24 +10,24 @@
 
   --bg: var(--paper);
   --surface: var(--white);
-  --sidebar: #f7f5ed;
-  --subtle: #f2f0e7;
+  --sidebar: #f7f9fe;
+  --subtle: var(--action-surface);
   --hover: var(--action-hover);
-  --selected: #e1e9d9;
+  --selected: var(--accent-soft);
   --border: var(--line);
   --border-strong: var(--action-border);
   --text: var(--ink);
   --text-2: var(--muted);
-  --muted: #556058;
-  --accent: var(--forest);
-  --accent-hover: #315b49;
+  --muted: #4b5e7a;
+  --accent: var(--primary-color);
+  --accent-hover: var(--primary-hover);
   --accent-soft: var(--action-surface);
-  --on-accent: #fffdf7;
+  --on-accent: #fff;
   --danger: #dc2626;
   --success: #16a34a;
-  --user-bubble: #e9efe2;
-  --inline-code-bg: #eee9df;
-  --inline-code-text: #694934;
+  --user-bubble: #e6eeff;
+  --inline-code-bg: #e7edf7;
+  --inline-code-text: #254777;
   --mark: #fde68a;
   --code-bg: #0d1117;
   --code-head: #161b22;
@@ -35,7 +35,7 @@
   --code-text: #e6edf3;
   --shadow-sm: 0 1px 2px rgba(16, 18, 24, .06);
   --shadow-md: 0 4px 16px rgba(16, 18, 24, .08), 0 1px 3px rgba(16, 18, 24, .06);
-  --ring: 0 0 0 3px #59764155;
+  --ring: 0 0 0 3px #285bb455;
 
   --radius-sm: 6px;
   --radius: 10px;
@@ -236,7 +236,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   gap: 8px;
   min-width: 0;
 }
-.chat-heading { min-height: 57px; padding: 8px clamp(12px, 2vw, 24px); }
+.chat-heading { min-height: 62px; padding: 8px clamp(12px, 2vw, 24px); background: var(--surface); }
 .chat-heading-copy { flex: 1; min-width: 0; }
 .chat-heading h1 { font-size: clamp(1rem, 1.45vw, 1.32rem); font-weight: 700; letter-spacing: -.025em; }
 .chat-heading-mark { width: 38px; height: 38px; flex: none; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
@@ -555,7 +555,7 @@ details.thinking .body { white-space: pre-wrap; padding: 0 14px 12px; max-height
 @keyframes blink { 50% { opacity: 0; } }
 
 /* Empty state */
-.welcome { width: min(100%, 620px); margin: clamp(0px, 3vh, 26px) auto 0; padding: clamp(14px, 2.5vw, 28px); text-align: center; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.welcome { width: min(100%, 620px); margin: clamp(0px, 3vh, 26px) auto 0; padding: clamp(14px, 2.5vw, 28px); text-align: center; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(160deg, var(--accent-soft), var(--surface) 75%); box-shadow: var(--shadow-md); }
 .welcome .avatar { width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 18px; }
 .welcome .avatar svg.icon { width: 24px; height: 24px; }
 .welcome h2 { margin: 0 0 6px; font-size: 24px; font-weight: 650; letter-spacing: -.02em; }

@@ -1,19 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="applications" aria-labelledby="applications-heading">
-  <h1 id="applications-heading">Applications</h1>
+  <div class="workroom-intro">
+    <div>
+      <h1 id="applications-heading">Applications</h1>
+      <p>Manage external drives, chat with local models, and keep your notes in one workspace.</p>
+    </div>
+    <div class="workroom-intro-icons" aria-hidden="true">
+      <span>{{ icon('drive', 28) }}</span><span>{{ icon('chat', 28) }}</span><span>{{ icon('note', 28) }}</span>
+    </div>
+  </div>
   <div class="tile-grid">
-    <a class="tile" href="{{ url_for('storage.index') }}">
+    <a class="tile tile-storage" href="{{ url_for('storage.index') }}">
       <div class="tile-top"><span class="app-icon">{{ icon('drive') }}</span><span class="tile-arrow">{{ icon('arrow', 19) }}</span></div>
       <h2>External Storage Manager</h2>
       <p class="tile-description">Track drive capacity, free space, and what each drive contains.</p>
     </a>
-    <a class="tile" href="{{ url_for('llm_chat.index') }}">
+    <a class="tile tile-chat" href="{{ url_for('llm_chat.index') }}">
       <div class="tile-top"><span class="app-icon">{{ icon('chat') }}</span><span class="tile-arrow">{{ icon('arrow', 19) }}</span></div>
       <h2>Local LLM Chat</h2>
       <p class="tile-description">Chat with local Ollama models, add attachments, and revisit conversations.</p>
     </a>
-    <a class="tile" href="{{ url_for('notes.index') }}">
+    <a class="tile tile-notes" href="{{ url_for('notes.index') }}">
       <div class="tile-top"><span class="app-icon">{{ icon('note') }}</span><span class="tile-arrow">{{ icon('arrow', 19) }}</span></div>
       <h2>Notes Manager</h2>
       <p class="tile-description">Keep notes organized with titles and color-coded cards.</p>

@@ -19,7 +19,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f0e8">
+  <meta name="theme-color" content="#f1f4fa">
   <title>{% block title %}Overview{% endblock %} | Workroom</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
@@ -29,18 +29,21 @@
   <header class="site-header">
     <div class="frame header-inner">
       <a class="brand" href="{{ url_for('home') }}"><span class="brand-icon">{{ icon('grid', 17) }}</span>Workroom</a>
-      <nav aria-label="Main navigation">
-        <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>{{ icon('home', 17) }} Overview</a>
-      </nav>
       <div class="nav-clock" role="group" aria-label="Local time and date">
         <span class="nav-clock-icon">{{ icon('clock', 17) }}</span>
         <div class="nav-clock-reading">
           <time id="live-time">--:--:--</time>
-          <time id="live-date"></time>
+          <div class="nav-clock-date"><time id="live-date"></time><span>IST</span></div>
         </div>
       </div>
     </div>
   </header>
+  <nav class="app-navigation" aria-label="Main navigation">
+    <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>{{ icon('home', 19) }} <span>Overview</span></a>
+    <a class="nav-link" href="{{ url_for('storage.index') }}"{% if request.blueprint == 'storage' %} aria-current="location"{% endif %}>{{ icon('drive', 19) }} <span>Storage</span></a>
+    <a class="nav-link" href="{{ url_for('llm_chat.index') }}"{% if request.blueprint == 'llm_chat' %} aria-current="location"{% endif %}>{{ icon('chat', 19) }} <span>Local chat</span></a>
+    <a class="nav-link" href="{{ url_for('notes.index') }}"{% if request.blueprint == 'notes' %} aria-current="location"{% endif %}>{{ icon('note', 19) }} <span>Notes</span></a>
+  </nav>
   <main class="frame app-viewport" tabindex="0">{% block content %}{% endblock %}</main>
 </body>
 </html>
