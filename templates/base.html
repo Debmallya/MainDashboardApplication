@@ -43,10 +43,10 @@
     </div>
   </header>
   <nav id="app-navigation" class="app-navigation" aria-label="Main navigation">
-    <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>{{ icon('home', 19) }} <span>Overview</span></a>
-    <a class="nav-link" href="{{ url_for('storage.index') }}"{% if request.blueprint == 'storage' %} aria-current="location"{% endif %}>{{ icon('drive', 19) }} <span>Storage</span></a>
-    <a class="nav-link" href="{{ url_for('llm_chat.index') }}"{% if request.blueprint == 'llm_chat' %} aria-current="location"{% endif %}>{{ icon('chat', 19) }} <span>Local chat</span></a>
-    <a class="nav-link" href="{{ url_for('notes.index') }}"{% if request.blueprint == 'notes' %} aria-current="location"{% endif %}>{{ icon('note', 19) }} <span>Notes</span></a>
+    <a class="nav-link" href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>{{ icon('home', 19) }} <span class="nav-label">Overview</span><span class="nav-tooltip" aria-hidden="true">Overview</span></a>
+    <a class="nav-link" href="{{ url_for('storage.index') }}"{% if request.blueprint == 'storage' %} aria-current="location"{% endif %}>{{ icon('drive', 19) }} <span class="nav-label">Storage</span><span class="nav-tooltip" aria-hidden="true">External Storage Manager</span></a>
+    <a class="nav-link" href="{{ url_for('llm_chat.index') }}"{% if request.blueprint == 'llm_chat' %} aria-current="location"{% endif %}>{{ icon('chat', 19) }} <span class="nav-label">Local chat</span><span class="nav-tooltip" aria-hidden="true">Local LLM Chat</span></a>
+    <a class="nav-link" href="{{ url_for('notes.index') }}"{% if request.blueprint == 'notes' %} aria-current="location"{% endif %}>{{ icon('note', 19) }} <span class="nav-label">Notes</span><span class="nav-tooltip" aria-hidden="true">Notes Manager</span></a>
   </nav>
   <main class="frame app-viewport" tabindex="0">{% block content %}{% endblock %}</main>
 </body>

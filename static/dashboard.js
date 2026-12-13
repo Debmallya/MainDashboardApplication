@@ -28,6 +28,18 @@ if (sidebarToggle) {
             // The layout still updates for the current page.
         }
     });
+
+    const navigation = document.getElementById(sidebarToggle.getAttribute('aria-controls'));
+    for (const link of navigation.querySelectorAll('.nav-link')) {
+        link.addEventListener('pointerenter', () => link.removeAttribute('data-tooltip-dismissed'));
+        link.addEventListener('focus', () => link.removeAttribute('data-tooltip-dismissed'));
+    }
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !collapsed) return;
+        for (const link of navigation.querySelectorAll('.nav-link:is(:hover, :focus-visible)')) {
+            link.setAttribute('data-tooltip-dismissed', '');
+        }
+    });
 }
 
 const clock = document.querySelector('#live-time');

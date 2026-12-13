@@ -82,6 +82,7 @@ h1, h2, h3 { line-height: 1.12; }
 .nav-link { display: inline-flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 40px; border: 1px solid transparent; border-radius: 9px; color: var(--muted); font-size: .9rem; font-weight: 650; }
 .nav-link:hover { background: var(--action-hover); border-color: var(--action-border); }
 .nav-link[aria-current] { background: var(--action-surface); border-color: var(--action-border); color: var(--primary-color); }
+.nav-tooltip { display: none; }
 @media (width > 1050px) {
   .sidebar-toggle:not([hidden]) {
     display: grid;
@@ -96,9 +97,31 @@ h1, h2, h3 { line-height: 1.12; }
   }
   .sidebar-toggle:hover, .sidebar-toggle[aria-expanded="false"] { background: var(--action-surface); border-color: var(--action-border); }
   body.sidebar-collapsed { --sidebar-width: 60px; }
-  .sidebar-collapsed .app-navigation { padding-inline: 9px; }
+  .sidebar-collapsed .app-navigation { position: relative; z-index: 3; padding-inline: 9px; }
   .sidebar-collapsed .nav-link { position: relative; justify-content: center; padding-inline: 0; }
-  .sidebar-collapsed .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sidebar-collapsed .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sidebar-collapsed .nav-link:not([data-tooltip-dismissed]):is(:hover, :focus-visible) .nav-tooltip {
+    display: block;
+    position: absolute;
+    inset-inline-start: calc(100% + 9px);
+    top: 50%;
+    translate: 0 -50%;
+    padding: 6px 11px;
+    border: 1px solid var(--primary-color);
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--white);
+    box-shadow: var(--surface-shadow);
+    white-space: nowrap;
+    font-size: .83rem;
+  }
+  .nav-tooltip::before {
+    content: "";
+    position: absolute;
+    inset-inline-end: 100%;
+    inset-block: 0;
+    width: 10px;
+  }
 }
 .nav-clock {
   justify-self: end;
