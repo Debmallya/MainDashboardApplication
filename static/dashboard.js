@@ -14,7 +14,6 @@ if (sidebarToggle) {
         sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
         const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
         sidebarToggle.setAttribute('aria-label', label);
-        sidebarToggle.title = label;
     }
 
     updateSidebar();
@@ -31,14 +30,17 @@ if (sidebarToggle) {
     });
 
     const navigation = document.getElementById(sidebarToggle.getAttribute('aria-controls'));
-    for (const link of navigation.querySelectorAll('.nav-link')) {
-        link.addEventListener('pointerenter', () => link.removeAttribute('data-tooltip-dismissed'));
-        link.addEventListener('focus', () => link.removeAttribute('data-tooltip-dismissed'));
+    const tooltipTriggers = navigation.querySelectorAll('.nav-link, .sidebar-toggle');
+    for (const trigger of tooltipTriggers) {
+        trigger.addEventListener('pointerenter', () => trigger.removeAttribute('data-tooltip-dismissed'));
+        trigger.addEventListener('focus', () => trigger.removeAttribute('data-tooltip-dismissed'));
     }
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || !collapsed) return;
-        for (const link of navigation.querySelectorAll('.nav-link:is(:hover, :focus-visible)')) {
-            link.setAttribute('data-tooltip-dismissed', '');
+        for (const trigger of tooltipTriggers) {
+            if (trigger.matches(':hover, :focus-visible')) {
+                trigger.setAttribute('data-tooltip-dismissed', '');
+            }
         }
     });
 }

@@ -44,7 +44,7 @@
     <a class="nav-link" href="{{ url_for('storage.index') }}"{% if request.blueprint == 'storage' %} aria-current="location"{% endif %}>{{ icon('drive', 19) }} <span class="nav-label">Storage</span><span class="nav-tooltip" aria-hidden="true">External Storage Manager</span></a>
     <a class="nav-link" href="{{ url_for('llm_chat.index') }}"{% if request.blueprint == 'llm_chat' %} aria-current="location"{% endif %}>{{ icon('chat', 19) }} <span class="nav-label">Local chat</span><span class="nav-tooltip" aria-hidden="true">Local LLM Chat</span></a>
     <a class="nav-link" href="{{ url_for('notes.index') }}"{% if request.blueprint == 'notes' %} aria-current="location"{% endif %}>{{ icon('note', 19) }} <span class="nav-label">Notes</span><span class="nav-tooltip" aria-hidden="true">Notes Manager</span></a>
-    <button class="sidebar-toggle" type="button" aria-controls="app-navigation" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" hidden>{{ icon('sidebar', 20) }} <span class="nav-label" aria-hidden="true">Collapse sidebar</span></button>
+    <button class="sidebar-toggle" type="button" aria-controls="app-navigation" aria-expanded="true" aria-label="Collapse sidebar" hidden>{{ icon('sidebar', 20) }} <span class="nav-label" aria-hidden="true">Collapse sidebar</span><span class="nav-tooltip" aria-hidden="true">Expand sidebar</span></button>
   </nav>
   <main class="frame app-viewport" tabindex="0">{% block content %}{% endblock %}</main>
 </body>
